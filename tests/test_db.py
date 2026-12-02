@@ -167,6 +167,29 @@ def test_init_schema_twice_is_harmless(conn: sqlite3.Connection) -> None:
     assert conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
 
 
+def test_init_schema_does_not_write_when_current(conn: sqlite3.Connection) -> None:
+    statements: list[str] = []
+    conn.set_trace_callback(statements.append)
+    db.init_schema(conn)
+    conn.set_trace_callback(None)
+    assert statements == ["PRAGMA user_version"]
+
+
+def test_reopening_existing_database_needs_no_write_lock(tmp_path: Path) -> None:
+    """Another connection holds the write lock; opening a new one must not wait for it."""
+    path = tmp_path / "busy.db"
+    db.connect(path).close()  # create the schema
+    holder = sqlite3.connect(path)
+    holder.execute("BEGIN IMMEDIATE")
+    try:
+        reader = db.connect(path, timeout=0)  # timeout=0: fail at once if it needed the lock
+        assert reader.execute("SELECT count(*) FROM jobs").fetchone()[0] == 0
+        reader.close()
+    finally:
+        holder.rollback()
+        holder.close()
+
+
 def test_newer_schema_version_refused(conn: sqlite3.Connection) -> None:
     conn.execute(f"PRAGMA user_version = {db.SCHEMA_VERSION + 1}")
     with pytest.raises(RuntimeError, match="newer than this code"):

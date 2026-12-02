@@ -64,17 +64,22 @@ def default_db_path() -> Path:
     return path if path.is_absolute() else PROJECT_ROOT / path
 
 
-def connect(path: str | Path | None = None, *, check_same_thread: bool = True) -> sqlite3.Connection:
+def connect(path: str | Path | None = None, *, timeout: float = 5.0) -> sqlite3.Connection:
     """Open (creating if needed) a tracker database and make sure its schema exists.
 
     Pass ":memory:" for a throwaway in-memory database (used by tests).
+
+    `timeout` is SQLite's busy timeout in seconds: how long a write waits for
+    another connection's write lock before raising "database is locked".
+    Connections keep Python's default same-thread check: open one per unit of
+    work and close it, rather than sharing one across threads.
     """
     if path is None:
         path = default_db_path()
     if str(path) != ":memory:":
         Path(path).parent.mkdir(parents=True, exist_ok=True)
 
-    conn = sqlite3.connect(path, check_same_thread=check_same_thread)
+    conn = sqlite3.connect(path, timeout=timeout)
     conn.row_factory = sqlite3.Row             # rows readable by column name: row["company"]
     conn.execute("PRAGMA foreign_keys = ON")   # off by default in SQLite, per connection
     init_schema(conn)
@@ -134,12 +139,18 @@ CREATE INDEX IF NOT EXISTS idx_history_job ON status_history(job_id, id);
 
 
 def init_schema(conn: sqlite3.Connection) -> None:
-    """Create tables if missing. Safe to call on every startup (idempotent)."""
+    """Create tables if missing. Safe to call on every connection (idempotent).
+
+    When the schema is already current this only reads, so opening a
+    connection never takes the write lock.
+    """
     version = conn.execute("PRAGMA user_version").fetchone()[0]
     if version > SCHEMA_VERSION:
         raise RuntimeError(
             f"Database schema v{version} is newer than this code (v{SCHEMA_VERSION}). Update the app."
         )
+    if version == SCHEMA_VERSION:
+        return
     conn.executescript(SCHEMA)
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     conn.commit()
