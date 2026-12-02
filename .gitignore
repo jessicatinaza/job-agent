@@ -1,0 +1,22 @@
+# --- Personal data: never commit ---
+# data/ holds jobs.db (real data) and demo.db (generated)
+data/
+resumes/
+.env
+.env.*
+!.env.example
+
+# --- Local tool settings ---
+.claude/settings.local.json
+
+# --- Python / tooling ---
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# --- OS ---
+.DS_Store
