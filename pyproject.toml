@@ -6,7 +6,11 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.165.0",
     "streamlit>=1.68.0",
+    "uvicorn>=0.55.0",
 ]
+
+[project.scripts]
+job-agent = "job_agent.api.__main__:main"
 
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14.0"]

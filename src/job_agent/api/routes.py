@@ -14,7 +14,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 
 from job_agent.tracker import db
 from job_agent.tracker import repository as repo
@@ -70,9 +70,10 @@ def is_demo(path: Path) -> bool:
 # --- Reads ----------------------------------------------------------------------
 
 @router.get("/session", response_model=Session)
-def get_session(request: Request) -> Session:
+def get_session(request: Request, response: Response) -> Session:
+    response.headers["Cache-Control"] = "no-store"  # never cache the token
     path = database_path(request)
-    return Session(demo=is_demo(path), db_name=path.name)
+    return Session(token=request.app.state.token, demo=is_demo(path), db_name=path.name)
 
 
 @router.get("/summary", response_model=Summary)

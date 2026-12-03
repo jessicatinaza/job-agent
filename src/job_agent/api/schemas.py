@@ -94,6 +94,7 @@ class Summary(BaseModel):
 
 
 class Session(BaseModel):
+    token: str  # per-launch; send it in the X-Job-Agent-Token header on every POST
     demo: bool  # True when serving the fictional demo database
     db_name: str  # file name only, never the full path
 

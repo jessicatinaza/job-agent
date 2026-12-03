@@ -45,8 +45,8 @@ def db_path(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def client(db_path: Path) -> TestClient:
-    return TestClient(create_app(db_path))
+def client(db_path: Path, local_client) -> TestClient:
+    return local_client(create_app(db_path))  # allowed Host, token on every request
 
 
 def seed(path: Path, clock, *steps: Status, company: str = "Acme", **fields) -> int:
@@ -98,7 +98,9 @@ def test_docs_pages_are_disabled(client: TestClient) -> None:
 
 def test_session_reports_file_name_only(client: TestClient, db_path: Path) -> None:
     body = client.get("/api/session").json()
-    assert body == {"demo": False, "db_name": "api.db"}
+    assert set(body) == {"token", "demo", "db_name"}
+    assert (body["demo"], body["db_name"]) == (False, "api.db")
+    assert isinstance(body["token"], str) and len(body["token"]) == 43
     assert str(db_path.parent) not in json.dumps(body)  # never the full path
 
 
@@ -112,10 +114,10 @@ def test_session_reports_file_name_only(client: TestClient, db_path: Path) -> No
     ],
 )
 def test_session_demo_only_for_data_demo_db(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, relative: str, demo: bool
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, local_client, relative: str, demo: bool
 ) -> None:
     monkeypatch.setattr(db, "PROJECT_ROOT", tmp_path)
-    body = TestClient(create_app(tmp_path / relative)).get("/api/session").json()
+    body = local_client(create_app(tmp_path / relative)).get("/api/session").json()
     assert body["demo"] is demo
     assert body["db_name"] == Path(relative).name
 
@@ -460,7 +462,7 @@ def test_locked_database_is_503_without_internals(
     assert read(db_path, job_id)[0].status == S.FOUND
 
 
-def test_unexpected_error_is_generic_500(db_path: Path) -> None:
+def test_unexpected_error_is_generic_500(db_path: Path, local_client) -> None:
     app = create_app(db_path)
     secret = "internal detail /Users/someone/private/path.db"
 
@@ -470,7 +472,8 @@ def test_unexpected_error_is_generic_500(db_path: Path) -> None:
 
     # Starlette re-raises after our handler responds (so the server can log it);
     # tell the test client not to, and check the response the browser would get.
-    response = TestClient(app, raise_server_exceptions=False).get("/api/_boom")
+    client = local_client(app, raise_server_exceptions=False)
+    response = client.get("/api/_boom")
     body = assert_error(response, 500, "internal_error")
     assert secret not in response.text
     assert "RuntimeError" not in response.text and "Traceback" not in response.text
