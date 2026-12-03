@@ -19,13 +19,13 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const SURFACES = ["bg", "surface", "surface-inset"];
+const SURFACES = ["bg", "surface", "surface-inset", "selected-bg"];
 const TEXT = ["text", "text-secondary", "text-muted"];
 const STATUSES = ["found", "tailored", "approved", "applied", "interview", "offer", "rejected", "passed"];
 
 describe("contrast (DESIGN.md: text 4.5:1; WCAG 1.4.11: graphics 3:1)", () => {
   it("parses the tokens it checks", () => {
-    for (const name of [...SURFACES, ...TEXT, "accent", "on-accent", "demo-text", "demo-bg"]) {
+    for (const name of [...SURFACES, ...TEXT, "accent", "on-accent", "demo-text", "demo-bg", "focus-ring"]) {
       expect(tokens[name], name).toMatch(/^#[0-9a-f]{6}$/);
     }
   });
@@ -36,6 +36,14 @@ describe("contrast (DESIGN.md: text 4.5:1; WCAG 1.4.11: graphics 3:1)", () => {
 
   it.each([["demo-text", "demo-bg"], ["on-accent", "accent"]])("%s on %s is at least 4.5:1", (fg, bg) => {
     expect(contrast(tokens[fg]!, tokens[bg]!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["bg", "surface", "selected-bg"])("focus-ring on %s is at least 3:1", (bg) => {
+    expect(contrast(tokens["focus-ring"]!, tokens[bg]!)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("focus-ring is not the accent (lime means selected)", () => {
+    expect(tokens["focus-ring"]).not.toBe(tokens.accent);
   });
 
   it.each(STATUSES.flatMap((s) => ["bg", "surface"].map((bg) => [s, bg])))(

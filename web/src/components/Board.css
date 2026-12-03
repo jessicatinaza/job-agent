@@ -11,7 +11,10 @@
   grid-auto-flow: column;
   gap: 12px;
   overflow-x: auto; /* scrolls inside its container on narrow screens */
-  padding-bottom: 4px;
+  /* Room for the 4px focus ring, which overflow would otherwise clip; the negative
+     margin keeps the columns where they were. */
+  margin: -4px -4px 0;
+  padding: 4px;
 }
 
 .column {
@@ -84,10 +87,11 @@
   background: var(--surface-hover);
 }
 
-/* After :hover, so the selected outline wins. */
+/* After :hover, so a hovered selected card keeps its look. */
 .job-card[aria-pressed="true"],
 .closed-item[aria-pressed="true"] {
   border-color: var(--accent);
+  background: var(--selected-bg);
 }
 
 .job-card {

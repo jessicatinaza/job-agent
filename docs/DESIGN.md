@@ -29,8 +29,10 @@ A dark, dense, calm job-tracker UI with one electric-lime accent. This file desc
 | text | `#EDEFF3` | Primary text |
 | text-secondary | `#A9B1BF` | Titles, descriptions |
 | text-muted | `#8A93A3` | Labels, meta, captions |
-| accent | `#C8F25A` | Primary button, selected outline, focus ring, Offer |
+| accent | `#C8F25A` | Primary button, selected outline, Offer |
 | on-accent | `#0C0E12` | Text on the accent |
+| selected-bg | `#222922` | Selected card and Closed item (8% accent over surface) |
+| focus-ring | `#EDEFF3` | Keyboard focus ring; never the accent |
 | demo-text / demo-bg / demo-border | `#F2C46B` / `#2A2212` / `#4A3B1E` | "Demo data" pill |
 
 All text colors pass 4.5:1 against bg and surface. Keep it that way when adjusting shades.
@@ -75,7 +77,7 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 
 - Page padding: 40px horizontal. Section gaps: 24 to 36px. Component gaps: 8, 10, 12, 16px.
 - Radius: cards and inputs and buttons 12px; panels and stat tiles 16px; pills and dots 999px; funnel segments 6px.
-- Borders: 1px solid `border`. Selected card border is `accent`.
+- Borders: 1px solid `border`. Selected card: `accent` border on a `selected-bg` background.
 - Minimum touch target: 44px height for buttons and inputs.
 
 ## Layout (designed at 1440px wide)
@@ -92,7 +94,7 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 - **Logo mark:** 32px rounded square in accent, three ascending bars in bg color.
 - **Stat tile:** label (12px muted), big number, hint line (11px muted: "ever reached" or "right now").
 - **Column header:** colored dot, label, count on the right; a 2px rule in the status color beneath it.
-- **Job card:** a real `<button>`. Company (one line, ellipsis), title (two lines, clamped), then a meta row: arrangement and salary on the left, age ("26d") on the right. Hover: surface-hover and border-hover. Selected: accent border.
+- **Job card:** a real `<button>`. Company (one line, ellipsis), title (two lines, clamped), then a meta row: arrangement and salary on the left, age ("26d") on the right. Hover: surface-hover and border-hover. Selected: selected-bg and accent border.
 - **Closed row item:** 250px button: status dot, company and title (ellipsis), status label on the right.
 - **Empty column:** dashed border box, "Nothing here".
 - **Detail panel (selected):** status chip (dot and label), company, title, meta line (arrangement, location, salary), "Next moves", Undo, History.
@@ -101,11 +103,11 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 - **Undo button:** transparent, bordered, undo icon, "Undo last change". Disabled (40% opacity) when the job has only its creation entry.
 - **History:** vertical timeline, newest first. Dot in the status color, connecting line, status label, date, optional note beneath.
 - **Primary button:** accent background, on-accent text, 600 weight, 44px.
-- **Focus ring:** 2px accent outline with 2px offset on every interactive element.
+- **Focus ring:** 2px `focus-ring` outline with 2px offset on every interactive element, for keyboard focus only (`:focus-visible`). Never lime, so focus can't be mistaken for selection.
 
 ## Behavior
 
-- **Select:** clicking a card (or Closed item) selects it: accent border, detail panel fills. Selection persists across moves.
+- **Select:** clicking a card (or Closed item) selects it: tinted background and accent border, detail panel fills. Selection persists across moves.
 - **Next moves:** the list comes from the API, which applies `ALLOWED_TRANSITIONS`. A terminal status (Rejected, Offer, Skipped) shows "This is a final status. Use Undo to correct a mistake." instead of buttons.
 - **Move:** moves the card to the new column, appends a history entry, and refreshes counts, funnel, headline, and summary.
 - **Undo:** calls the backend's undo, which deletes the newest history entry and restores the previous status. Never offered on a job with no history beyond creation.

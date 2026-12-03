@@ -13,6 +13,8 @@
   --text-muted: #8a93a3;
   --accent: #c8f25a;
   --on-accent: #0c0e12;
+  --selected-bg: #222922; /* 8% accent over surface: the selected card's tint */
+  --focus-ring: #edeff3; /* keyboard focus; never the accent, so it can't look like selection */
   --demo-text: #f2c46b;
   --demo-bg: #2a2212;
   --demo-border: #4a3b1e;
