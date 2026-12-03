@@ -26,6 +26,7 @@ build/
 # --- Front end (web/openapi.json is committed; built output and packages are not) ---
 web/node_modules/
 web/dist/
+web/src/api/schema.d.ts
 
 # --- OS ---
 .DS_Store

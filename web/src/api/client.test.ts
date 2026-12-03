@@ -1,0 +1,105 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { ApiError, createClient, TOKEN_HEADER } from "./client";
+
+const SESSION = { token: "t".repeat(43), demo: true, db_name: "demo.db" };
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+/** A fake fetch: /api/session returns the next token in `tokens`; other paths use `handler`. */
+function fakeFetch(handler: (path: string, init: RequestInit) => Response, tokens = [SESSION.token]) {
+  let sessions = 0;
+  return vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const path = String(input);
+    if (path === "/api/session") {
+      const token = tokens[Math.min(sessions++, tokens.length - 1)];
+      return json(200, { ...SESSION, token });
+    }
+    return handler(path, init);
+  });
+}
+
+const headersOf = (init: RequestInit) => init.headers as Record<string, string>;
+const calls = (f: ReturnType<typeof fakeFetch>) => f.mock.calls.map(([path]) => String(path));
+
+describe("API client", () => {
+  it("sends GETs without a token and without fetching the session", async () => {
+    const fetch = fakeFetch(() => json(200, { total: 0 }));
+    await createClient(fetch).getSummary();
+    expect(calls(fetch)).toEqual(["/api/summary"]);
+    expect(headersOf(fetch.mock.calls[0]![1]!)).not.toHaveProperty(TOKEN_HEADER);
+  });
+
+  it("sends the session token on POSTs, fetching the session once", async () => {
+    const fetch = fakeFetch(() => json(201, { id: 1 }));
+    const client = createClient(fetch);
+    await Promise.all([client.post("/api/jobs", { a: 1 }), client.post("/api/jobs", { a: 2 })]);
+    expect(calls(fetch).filter((p) => p === "/api/session")).toHaveLength(1);
+    for (const [path, init] of fetch.mock.calls) {
+      if (String(path) === "/api/jobs") {
+        expect(headersOf(init!)[TOKEN_HEADER]).toBe(SESSION.token);
+        expect(headersOf(init!)["Content-Type"]).toBe("application/json");
+      }
+    }
+  });
+
+  it("never puts the token in a URL", async () => {
+    const fetch = fakeFetch(() => json(200, {}));
+    await createClient(fetch).post("/api/jobs/1/undo");
+    expect(calls(fetch).some((p) => p.includes(SESSION.token))).toBe(false);
+  });
+
+  it("turns an ErrorOut body into an ApiError", async () => {
+    const body = { error: "duplicate_url", message: "Already tracked.", existing_job_id: 7 };
+    const client = createClient(fakeFetch(() => json(409, body)));
+    const error = await client.post("/api/jobs", {}).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 409, code: "duplicate_url", message: "Already tracked.", existingJobId: 7 });
+  });
+
+  it("gives a readable error when the body isn't ErrorOut", async () => {
+    const client = createClient(fakeFetch(() => new Response("<html>oops</html>", { status: 502 })));
+    await expect(client.getSummary()).rejects.toMatchObject({ status: 502, code: "http_error" });
+  });
+
+  it("refreshes the token and retries once after invalid_token", async () => {
+    const newToken = "n".repeat(43);
+    const fetch = fakeFetch(
+      (_path, init) =>
+        headersOf(init)[TOKEN_HEADER] === newToken
+          ? json(200, { ok: true })
+          : json(403, { error: "invalid_token", message: "Reload." }),
+      [SESSION.token, newToken],
+    );
+    await expect(createClient(fetch).post("/api/jobs/1/undo")).resolves.toEqual({ ok: true });
+    expect(calls(fetch)).toEqual(["/api/session", "/api/jobs/1/undo", "/api/session", "/api/jobs/1/undo"]);
+  });
+
+  it("retries only once", async () => {
+    const fetch = fakeFetch(() => json(403, { error: "invalid_token", message: "Reload." }));
+    await expect(createClient(fetch).post("/api/jobs")).rejects.toMatchObject({ code: "invalid_token" });
+    expect(calls(fetch).filter((p) => p === "/api/jobs")).toHaveLength(2);
+  });
+
+  it("doesn't cache a failed session fetch", async () => {
+    let first = true;
+    const fetch = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input) === "/api/session") {
+        if (first) {
+          first = false;
+          return json(503, { error: "database_busy", message: "Busy." });
+        }
+        return json(200, SESSION);
+      }
+      return json(200, {});
+    });
+    const client = createClient(fetch);
+    await expect(client.getSession()).rejects.toMatchObject({ code: "database_busy" });
+    await expect(client.getSession()).resolves.toEqual(SESSION);
+  });
+});

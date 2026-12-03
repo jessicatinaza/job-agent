@@ -1,0 +1,37 @@
+/* Design tokens from docs/DESIGN.md. Use these variables; never hard-code colors. */
+:root {
+  --bg: #0c0e12;
+  --surface: #14171d;
+  --surface-hover: #1b2029;
+  --surface-inset: #0f1218;
+  --border: #262b35;
+  --border-strong: #2b313c;
+  --border-hover: #3a4252;
+  --divider: #1e232c;
+  --text: #edeff3;
+  --text-secondary: #a9b1bf;
+  --text-muted: #8a93a3;
+  --accent: #c8f25a;
+  --on-accent: #0c0e12;
+  --demo-text: #f2c46b;
+  --demo-bg: #2a2212;
+  --demo-border: #4a3b1e;
+
+  --status-found: #98a2b3;
+  --status-tailored: #6ea8fe;
+  --status-approved: #5eead4;
+  --status-applied: #facc15;
+  --status-interview: #fb923c;
+  --status-offer: #c8f25a;
+  --status-rejected: #f87171;
+  --status-passed: #64748b;
+
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+
+  --radius-control: 12px;
+  --radius-panel: 16px;
+  --radius-pill: 999px;
+  --page-padding: 40px;
+  --touch-target: 44px;
+}
