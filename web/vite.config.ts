@@ -22,6 +22,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["src/test/setup.ts"],
+    css: true, // process CSS instead of stubbing it, so `?raw` imports return the real file
     restoreMocks: true,
   },
 });

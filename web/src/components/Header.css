@@ -1,0 +1,49 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px var(--page-padding);
+}
+
+.header__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header__name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.logo-mark {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.logo-mark__tile {
+  fill: var(--accent);
+}
+
+.logo-mark__bar {
+  fill: var(--bg);
+}
+
+.demo-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--demo-border);
+  border-radius: var(--radius-pill);
+  background: var(--demo-bg);
+  color: var(--demo-text);
+  font-size: 12px;
+  font-weight: 500;
+}

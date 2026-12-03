@@ -12,6 +12,7 @@ type Schemas = components["schemas"];
 export type Session = Schemas["Session"];
 export type Summary = Schemas["Summary"];
 export type Status = Schemas["Status"];
+export type StatusCounts = Schemas["StatusCounts"];
 
 export const TOKEN_HEADER = "X-Job-Agent-Token";
 const SAFE_METHODS = new Set(["GET", "HEAD"]);

@@ -24,9 +24,12 @@ This is a **public portfolio repo**.
 Note: `scripts/seed_demo.py` deleting and rebuilding `data/demo.db` (only that file, fictional data) is approved behavior, not a violation of rule 5.
 
 ## Project status
-- Done: stages 1a–1c (FastAPI, local-only security, serving `web/dist`) and stage 2
-  (`web/` scaffold: Vite + React + TypeScript, generated API types, typed client).
-- Next: stage 3, header, hero, stat tiles and funnel. The design spec is `docs/DESIGN.md`.
+- Done: stages 1a–1c (FastAPI, local-only security, serving `web/dist`), stage 2
+  (`web/` scaffold, generated API types, typed client) and stage 3 (header, hero, funnel).
+- Next: stage 4, board columns, Closed row, job cards and the read-only detail panel.
+  The design spec is `docs/DESIGN.md`.
+- Status colors: only in `web/src/styles/status.css` (via `data-status`); labels only in
+  `web/src/status.ts`. `npm test` checks contrast against `tokens.css`.
 - The Vite config must set `build.assetsInlineLimit: 0`: the CSP blocks inlined `data:` URLs.
 
 ## Architecture

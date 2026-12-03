@@ -1,0 +1,46 @@
+.funnel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.funnel__bar {
+  display: flex;
+  gap: 4px;
+  height: 12px;
+}
+
+.funnel__bar:empty {
+  border-radius: 6px;
+  background: var(--surface); /* an empty track when nothing is tracked */
+}
+
+.funnel__segment {
+  flex: var(--count) 1 0%;
+  min-width: 6px;
+  border-radius: 6px;
+  background: var(--status-color);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.legend__count {
+  color: var(--text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}

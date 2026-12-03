@@ -1,19 +1,20 @@
 import type { Status } from "./api/client";
 
 /**
- * Every status's label and color, defined once (DESIGN.md "Status colors").
- * Typed as a Record over the generated Status union, so a status added to the
- * API fails `npm run typecheck` until it is styled here. Key order is display order.
+ * Every status's label, defined once. Colors live in styles/status.css, keyed by
+ * data-status, so no component hard-codes one. Typed as a Record over the generated
+ * Status union: a status added to the API fails `npm run typecheck` until it has a
+ * label here. Key order is display order (DESIGN.md: Offer before Rejected).
  */
-export const STATUS_STYLE: Record<Status, { label: string; color: string }> = {
-  found: { label: "Found", color: "var(--status-found)" },
-  tailored: { label: "Tailored", color: "var(--status-tailored)" },
-  approved: { label: "Approved", color: "var(--status-approved)" },
-  applied: { label: "Applied", color: "var(--status-applied)" },
-  interview: { label: "Interview", color: "var(--status-interview)" },
-  offer: { label: "Offer", color: "var(--status-offer)" },
-  rejected: { label: "Rejected", color: "var(--status-rejected)" },
-  passed: { label: "Passed", color: "var(--status-passed)" },
+export const STATUS_LABEL: Record<Status, string> = {
+  found: "Found",
+  tailored: "Tailored",
+  approved: "Approved",
+  applied: "Applied",
+  interview: "Interview",
+  offer: "Offer",
+  rejected: "Rejected",
+  passed: "Passed",
 };
 
-export const STATUS_ORDER = Object.keys(STATUS_STYLE) as Status[];
+export const STATUS_ORDER = Object.keys(STATUS_LABEL) as Status[];

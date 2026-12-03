@@ -1,0 +1,26 @@
+.page__main {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 8px var(--page-padding) 48px;
+}
+
+.page__status {
+  color: var(--text-secondary);
+}
+
+.page__error {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+@media (max-width: 720px) {
+  :root {
+    --page-padding: 20px;
+  }
+}

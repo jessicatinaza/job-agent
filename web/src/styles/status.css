@@ -1,0 +1,19 @@
+/* The one place status colors are applied (values in tokens.css). Any element with
+   data-status="<status>" gets --status-color; components never name a color. */
+[data-status="found"] { --status-color: var(--status-found); }
+[data-status="tailored"] { --status-color: var(--status-tailored); }
+[data-status="approved"] { --status-color: var(--status-approved); }
+[data-status="applied"] { --status-color: var(--status-applied); }
+[data-status="interview"] { --status-color: var(--status-interview); }
+[data-status="offer"] { --status-color: var(--status-offer); }
+[data-status="rejected"] { --status-color: var(--status-rejected); }
+[data-status="passed"] { --status-color: var(--status-passed); }
+
+.status-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--status-color);
+}
