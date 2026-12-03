@@ -498,3 +498,71 @@ def test_undone_change_no_longer_counts_as_ever_reached(conn, clock) -> None:
     ever = repo.ever_reached_counts(conn)
     assert ever[S.INTERVIEW] == 0
     assert ever[S.APPLIED] == 1
+
+
+# --- list_jobs_that_reached -----------------------------------------------------
+
+def reached(conn: sqlite3.Connection, status: Status | str) -> list[str]:
+    return [j.company for j in repo.list_jobs_that_reached(conn, status)]
+
+
+def test_interview_then_rejected_is_listed_under_every_status_it_reached(conn, clock) -> None:
+    job = make_job(conn, clock, S.INTERVIEW, company="Rejected After Interview")
+    repo.update_status(conn, job.id, S.REJECTED, now=clock())
+
+    for status in (S.FOUND, S.TAILORED, S.APPROVED, S.APPLIED, S.INTERVIEW, S.REJECTED):
+        assert reached(conn, status) == ["Rejected After Interview"], status
+    for status in (S.OFFER, S.PASSED):
+        assert reached(conn, status) == [], status
+    assert repo.list_jobs(conn, S.INTERVIEW) == []  # not *currently* interviewing
+
+
+def test_reached_distinguishes_applied_from_interview_and_passed(conn, clock) -> None:
+    make_job(conn, clock, S.APPLIED, company="Applied")
+    make_job(conn, clock, S.PASSED, company="Passed")
+    assert reached(conn, S.APPLIED) == ["Applied"]
+    assert reached(conn, S.INTERVIEW) == []
+    assert reached(conn, S.PASSED) == ["Passed"]
+
+
+def test_reached_lists_each_job_once_after_back_and_forth(conn, clock) -> None:
+    job = make_job(conn, clock, S.APPROVED)
+    repo.update_status(conn, job.id, S.TAILORED, now=clock())
+    repo.update_status(conn, job.id, S.APPROVED, now=clock())
+    assert reached(conn, S.APPROVED) == ["Acme"]
+    assert reached(conn, S.TAILORED) == ["Acme"]
+
+
+def test_undone_change_is_no_longer_listed_as_reached(conn, clock) -> None:
+    job = make_job(conn, clock, S.INTERVIEW)
+    repo.undo_last_status(conn, job.id, now=clock())
+    assert reached(conn, S.INTERVIEW) == []
+    assert reached(conn, S.APPLIED) == ["Acme"]
+
+
+def test_reached_found_lists_every_job_most_recent_first(conn, clock) -> None:
+    a = make_job(conn, clock, S.APPLIED, company="A")
+    make_job(conn, clock, S.OFFER, company="B")
+    make_job(conn, clock, company="C")
+    repo.update_job(conn, a.id, now=clock(), notes="touched")  # A is now most recent
+    assert reached(conn, S.FOUND) == ["A", "C", "B"]
+    assert reached(conn, "applied") == ["A", "B"]  # plain strings work too
+
+
+def test_reached_list_always_matches_ever_reached_counts(conn, clock) -> None:
+    for status in S:
+        make_job(conn, clock, status, company=f"Co {status.value}")
+    rejected = make_job(conn, clock, S.INTERVIEW, company="Interview then rejected")
+    repo.update_status(conn, rejected.id, S.REJECTED, now=clock())
+    undone = make_job(conn, clock, S.OFFER, company="Offer undone")
+    repo.undo_last_status(conn, undone.id, now=clock())
+
+    ever = repo.ever_reached_counts(conn)
+    for status in S:
+        assert len(repo.list_jobs_that_reached(conn, status)) == ever[status], status
+
+
+def test_reached_on_empty_database_and_unknown_status(conn) -> None:
+    assert repo.list_jobs_that_reached(conn, S.APPLIED) == []
+    with pytest.raises(ValueError):
+        repo.list_jobs_that_reached(conn, "hired")

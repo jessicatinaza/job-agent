@@ -452,3 +452,138 @@ def test_config_hides_developer_toolbar() -> None:
     config_file = Path(APP).parents[1] / ".streamlit" / "config.toml"
     config = tomllib.loads(config_file.read_text())
     assert config["client"]["toolbarMode"] == "viewer"
+
+
+# --- Clickable metric cards -----------------------------------------------------
+
+CARD_KEYS = ("tracked", "applied", "interviews", "offers", "rejections", "passed")
+
+
+@pytest.fixture
+def card_jobs(db_path: Path) -> Path:
+    """One job per interesting path, including interview-then-rejected."""
+    seed(db_path, *PATH_TO[S.OFFER], company="Offer Co")
+    seed(db_path, *PATH_TO[S.INTERVIEW], S.REJECTED, company="Interview Rejected")
+    seed(db_path, *PATH_TO[S.APPLIED], S.REJECTED, company="Applied Rejected")
+    seed(db_path, *PATH_TO[S.INTERVIEW], company="Interviewing")
+    seed(db_path, *PATH_TO[S.APPLIED], company="Applied Co")
+    seed(db_path, *PATH_TO[S.PASSED], company="Passed Co")
+    seed(db_path, company="Found Co")
+    return db_path
+
+
+def table_companies(at: AppTest) -> set[str]:
+    return set(at.dataframe[0].value["Company"])
+
+
+def captions(at: AppTest) -> list[str]:
+    return [c.value for c in at.caption if c.value.startswith("Showing")]
+
+
+def click_card(at: AppTest, key: str) -> AppTest:
+    at.button(key=f"card_{key}").click()
+    return rerun(at)
+
+
+def highlighted(at: AppTest) -> list[str]:
+    return [k for k in CARD_KEYS if at.button(key=f"card_{k}").proto.type == "primary"]
+
+
+ALL = {"Offer Co", "Interview Rejected", "Applied Rejected", "Interviewing", "Applied Co", "Passed Co", "Found Co"}
+
+
+@pytest.mark.parametrize(
+    ("card", "expected", "caption"),
+    [
+        ("tracked", ALL, "Showing all 7 jobs"),
+        # "Ever reached" cards: past statuses count, so the rejected jobs appear here.
+        ("applied", {"Offer Co", "Interview Rejected", "Applied Rejected", "Interviewing", "Applied Co"},
+         "Showing 5 jobs that reached Applied"),
+        ("interviews", {"Offer Co", "Interview Rejected", "Interviewing"},
+         "Showing 3 jobs that reached Interview"),
+        # Current-status cards.
+        ("offers", {"Offer Co"}, "Showing 1 job currently in Offer"),
+        ("rejections", {"Interview Rejected", "Applied Rejected"}, "Showing 2 jobs currently in Rejected"),
+        ("passed", {"Passed Co"}, "Showing 1 job currently in Passed"),
+    ],
+)
+def test_clicking_a_card_shows_exactly_its_jobs(card_jobs: Path, card: str, expected: set, caption: str) -> None:
+    at = run_app()
+    assert highlighted(at) == []
+    assert captions(at) == []
+
+    at = click_card(at, card)
+    assert table_companies(at) == expected
+    assert captions(at) == [caption]
+    assert highlighted(at) == [card]  # only the clicked card
+    assert any(m.proto.icon == ":material/filter_alt:" for m in at.metric)  # not color alone
+
+
+def test_card_counts_match_the_rows_they_show(card_jobs: Path) -> None:
+    at = run_app()
+    counts = metrics(at)
+    labels = dict(zip(CARD_KEYS, ("Tracked", "Applied", "Interviews", "Offers", "Rejections", "Passed")))
+    for key, label_ in labels.items():
+        at = click_card(at, key)
+        assert len(at.dataframe[0].value) == int(counts[label_]), key
+
+
+def test_current_status_card_sets_the_dropdown(card_jobs: Path) -> None:
+    at = click_card(run_app(), "offers")
+    assert at.selectbox(key="status_filter").value == S.OFFER
+    at = click_card(at, "interviews")  # ever card: dropdown back to All
+    assert at.selectbox(key="status_filter").value is None
+    assert highlighted(at) == ["interviews"]
+
+
+def test_clear_filter_restores_everything(card_jobs: Path) -> None:
+    at = run_app()
+    assert at.button(key="clear_filter_button").disabled  # nothing to clear yet
+
+    for card in ("applied", "rejections"):
+        at = click_card(at, card)
+        assert not at.button(key="clear_filter_button").disabled
+        at.button(key="clear_filter_button").click()
+        at = rerun(at)
+        assert table_companies(at) == ALL
+        assert captions(at) == []
+        assert highlighted(at) == []
+        assert at.selectbox(key="status_filter").value is None
+        assert at.button(key="clear_filter_button").disabled
+
+
+def test_clear_filter_also_clears_a_dropdown_filter(card_jobs: Path) -> None:
+    at = run_app()
+    at.selectbox(key="status_filter").set_value(S.PASSED)
+    at = rerun(at)
+    assert not at.button(key="clear_filter_button").disabled
+    at.button(key="clear_filter_button").click()
+    assert table_companies(rerun(at)) == ALL
+
+
+def test_changing_the_dropdown_replaces_a_card_filter(card_jobs: Path) -> None:
+    at = click_card(run_app(), "interviews")
+    at.selectbox(key="status_filter").set_value(S.FOUND)
+    at = rerun(at)
+    assert table_companies(at) == {"Found Co"}  # dropdown wins, ever filter gone
+    assert highlighted(at) == []
+    assert captions(at) == []
+
+
+def test_cards_with_zero_jobs_are_disabled(db_path: Path) -> None:
+    seed(db_path)  # one found job: only Tracked has a count
+    at = run_app()
+    assert not at.button(key="card_tracked").disabled
+    for key in CARD_KEYS[1:]:
+        assert at.button(key=f"card_{key}").disabled, key
+
+
+def test_emptied_card_filter_still_offers_a_way_back(card_jobs: Path) -> None:
+    """Undoing the only offer empties the Offers view; Clear filter must still be there."""
+    at = click_card(run_app(), "offers")
+    at.button(key="undo_button").click()  # Offer Co goes back to Interview
+    at = rerun(at)
+    assert any("No jobs in this status" in i.value for i in at.info)
+    assert not at.button(key="clear_filter_button").disabled
+    at.button(key="clear_filter_button").click()
+    assert table_companies(rerun(at)) == ALL

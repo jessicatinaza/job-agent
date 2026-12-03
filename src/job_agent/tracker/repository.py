@@ -219,6 +219,21 @@ def list_jobs(conn: sqlite3.Connection, status: Status | str | None = None) -> l
     return [_row_to_job(row) for row in rows]
 
 
+def list_jobs_that_reached(conn: sqlite3.Connection, status: Status | str) -> list[Job]:
+    """Jobs whose history includes `status` (now or in the past), most recently updated first.
+
+    The list behind `ever_reached_counts`: same history rows, each job once, and an
+    undone change no longer counts (undo deletes its history row).
+    """
+    rows = conn.execute(
+        "SELECT * FROM jobs"
+        " WHERE id IN (SELECT job_id FROM status_history WHERE to_status = ?)"
+        " ORDER BY updated_at DESC, id DESC",
+        (Status(status).value,),
+    )
+    return [_row_to_job(row) for row in rows]
+
+
 def get_history(conn: sqlite3.Connection, job_id: int) -> list[StatusChange]:
     """A job's status changes, oldest first (the first entry is its creation)."""
     _current_status(conn, job_id)  # raises JobNotFoundError

@@ -139,6 +139,39 @@ def status_badge(status: Status) -> None:
     st.badge(label(status), icon=style.icon, color=style.badge)
 
 
+# --- Metric cards: each one is also a filter for the jobs table -----------------
+
+@dataclass(frozen=True)
+class Card:
+    key: str               # session value of "card_filter"; button key is f"card_{key}"
+    label: str             # metric label shown on the card
+    status: Status | None  # None: all jobs
+    ever: bool = False     # True: jobs that ever reached `status` (history), else current status
+
+
+CARDS: tuple[Card, ...] = (
+    Card("tracked", "Tracked", None),
+    Card("applied", "Applied", Status.APPLIED, ever=True),
+    Card("interviews", "Interviews", Status.INTERVIEW, ever=True),
+    Card("offers", "Offers", Status.OFFER),
+    Card("rejections", "Rejections", Status.REJECTED),
+    Card("passed", "Passed", Status.PASSED),
+)
+CARDS_BY_KEY = {card.key: card for card in CARDS}
+
+
+def plural(n: int, word: str) -> str:
+    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+
+
+def card_caption(card: Card, n: int) -> str:
+    if card.status is None:
+        return f"Showing all {plural(n, 'job')}"
+    if card.ever:
+        return f"Showing {plural(n, 'job')} that reached {label(card.status)}"
+    return f"Showing {plural(n, 'job')} currently in {label(card.status)}"
+
+
 def status_column(title: str, **kwargs) -> st.column_config.MultiselectColumn:
     """A read-only table column that shows statuses as colored, labelled pills.
     Cell values are lists of labels: [] for no status, ["Applied"] for one."""
@@ -204,6 +237,28 @@ def undo_callback(job_id: int) -> None:
         flash("status", "success", f"Undone: {job.company} is back to {label(job.status)}")
 
 
+# Filter callbacks. They run before the rerun draws any widget, so setting the
+# dropdown's key here is the supported way to change its value.
+
+def card_callback(card_key: str) -> None:
+    card = CARDS_BY_KEY[card_key]
+    s = st.session_state
+    # Current-status cards drive the dropdown; "ever reached" cards need history,
+    # which the dropdown can't express, so it goes back to All while they're active.
+    s["status_filter"] = None if card.ever else card.status
+    s["card_filter"] = card.key
+
+
+def clear_filter_callback() -> None:
+    st.session_state["status_filter"] = None
+    st.session_state.pop("card_filter", None)
+
+
+def dropdown_changed() -> None:
+    """Picking a status by hand replaces any card filter."""
+    st.session_state.pop("card_filter", None)
+
+
 # --- Page -----------------------------------------------------------------------
 
 st.set_page_config(page_title="Job Tracker", page_icon=":material/work:", layout="wide")
@@ -243,26 +298,53 @@ with st.sidebar:
             st.text_area("Notes", key="new_notes")
         st.form_submit_button("Add job", type="primary", on_click=add_job_callback)
 
+active_card = CARDS_BY_KEY.get(st.session_state.get("card_filter"))
+
 with open_db() as conn:
     all_jobs = repo.list_jobs(conn)
     current = repo.current_status_counts(conn)
     ever = repo.ever_reached_counts(conn)
+    reached_jobs = (
+        repo.list_jobs_that_reached(conn, active_card.status) if active_card and active_card.ever else None
+    )
 
-# Metrics: six compact bordered cards on one row; wraps only on very narrow screens.
+
+def card_count(card: Card) -> int:
+    if card.status is None:
+        return len(all_jobs)
+    return (ever if card.ever else current)[card.status]
+
+
+# Extra metric options per card (help text, the Interviews "active" line).
+CARD_EXTRAS = {
+    "applied": {"help": "Jobs that have reached 'applied' at any point"},
+    "interviews": {
+        "help": "Jobs that have reached 'interview' at any point",
+        "delta": f"{current[Status.INTERVIEW]} active", "delta_color": "off", "delta_arrow": "off",
+    },
+}
+
+# Metrics: six compact cards on one row (wraps only on very narrow screens).
+# Each card's button shows its jobs in the table; the active card is highlighted
+# with a filled button, a check mark and a filter icon, not by color alone.
 metrics = st.grid(6, min_column_width=110)
-metrics.metric("Tracked", len(all_jobs), border=True, height="stretch")
-metrics.metric(
-    "Applied", ever[Status.APPLIED], border=True, height="stretch",
-    help="Jobs that have reached 'applied' at any point",
-)
-metrics.metric(
-    "Interviews", ever[Status.INTERVIEW], border=True, height="stretch",
-    delta=f"{current[Status.INTERVIEW]} active", delta_color="off", delta_arrow="off",
-    help="Jobs that have reached 'interview' at any point",
-)
-metrics.metric("Offers", current[Status.OFFER], border=True, height="stretch")
-metrics.metric("Rejections", current[Status.REJECTED], border=True, height="stretch")
-metrics.metric("Passed", current[Status.PASSED], border=True, height="stretch")
+for card in CARDS:
+    is_active = active_card == card
+    n = card_count(card)
+    with metrics.cell(), st.container(border=True, height="stretch"):
+        st.metric(
+            card.label, n, icon=":material/filter_alt:" if is_active else None, **CARD_EXTRAS.get(card.key, {})
+        )
+        st.button(
+            "Show all" if card.status is None else f"Show {card.label.lower()}",
+            key=f"card_{card.key}",
+            type="primary" if is_active else "tertiary",
+            icon=":material/check:" if is_active else None,
+            on_click=card_callback,
+            args=(card.key,),
+            disabled=n == 0,
+            width="stretch",
+        )
 
 if not all_jobs:
     st.info("No jobs yet. Add one from the sidebar.")
@@ -278,8 +360,24 @@ with table_col:
         [None, *Status],
         format_func=lambda s: f"All ({len(all_jobs)})" if s is None else f"{label(s)} ({current[s]})",
         key="status_filter",
+        on_change=dropdown_changed,
     )
-    jobs = all_jobs if status_filter is None else [j for j in all_jobs if j.status == status_filter]
+    if reached_jobs is not None:  # an "ever reached" card is active
+        jobs = reached_jobs
+    else:
+        jobs = all_jobs if status_filter is None else [j for j in all_jobs if j.status == status_filter]
+
+    # What's shown, and a way back to everything. Drawn before the empty-state stop.
+    with st.container(horizontal=True, vertical_alignment="center"):
+        if active_card:
+            st.caption(card_caption(active_card, len(jobs)))
+        st.button(
+            "Clear filter",
+            key="clear_filter_button",
+            icon=":material/filter_alt_off:",
+            on_click=clear_filter_callback,
+            disabled=active_card is None and status_filter is None,
+        )
 
     if not jobs:
         st.info("No jobs in this status.")
