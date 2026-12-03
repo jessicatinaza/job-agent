@@ -23,5 +23,9 @@ __pycache__/
 dist/
 build/
 
+# --- Front end (web/openapi.json is committed; built output and packages are not) ---
+web/node_modules/
+web/dist/
+
 # --- OS ---
 .DS_Store

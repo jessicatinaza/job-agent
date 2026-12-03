@@ -32,7 +32,8 @@ from job_agent.tracker.repository import DuplicateUrlError, InvalidJobDataError,
 
 from .routes import router
 from .schemas import ErrorOut
-from .security import LocalOnlyMiddleware, LocalPolicy, new_token
+from .security import SECURITY_HEADERS, LocalOnlyMiddleware, LocalPolicy, new_token
+from .web import DEFAULT_WEB_DIST, add_web_routes
 
 logger = logging.getLogger(__name__)
 
@@ -110,14 +111,23 @@ async def http_error_handler(request: Request, exc: Exception) -> JSONResponse:
 
 
 async def unexpected_error_handler(request: Request, exc: Exception) -> JSONResponse:
-    """500 for anything else: a generic message only; the details go to the server log."""
+    """500 for anything else: a generic message only; the details go to the server log.
+
+    Starlette sends this from outside all user middleware, so the security headers
+    are added here directly."""
     logger.exception("Unexpected error on %s %s", request.method, request.url.path)
     message = "Something went wrong on the server. Please try again."
-    return error_response(500, "internal_error", message)
+    response = error_response(500, "internal_error", message)
+    response.headers.update(SECURITY_HEADERS)
+    return response
 
 
 def create_app(
-    db_path: Path | None = None, *, port: int = DEFAULT_PORT, dev: bool = False
+    db_path: Path | None = None,
+    *,
+    port: int = DEFAULT_PORT,
+    dev: bool = False,
+    web_dist: Path | None = DEFAULT_WEB_DIST,
 ) -> FastAPI:
     """Build the API. `db_path=None` means "use db.default_db_path() at request time"
     ($JOB_AGENT_DB or data/jobs.db), so the demo workflow keeps working.
@@ -125,6 +135,8 @@ def create_app(
     `port` is the port the server listens on; the Host and Origin allowlists use it.
     `dev=True` also accepts the Vite dev server; only the --dev CLI flag sets it.
     Every call creates a new per-launch token (see security.py).
+    `web_dist` is the built front end (served at "/" after the API routes); if it
+    doesn't exist yet, a placeholder page is shown. Tests pass a temporary folder.
     """
     app = FastAPI(
         title="Job Agent API",
@@ -136,6 +148,7 @@ def create_app(
     app.state.db_path = db_path
     app.state.token = new_token()
     app.state.dev = dev
+    app.state.web_dist = web_dist
     policy = LocalPolicy.for_port(port, token=app.state.token, dev=dev)
     app.add_middleware(LocalOnlyMiddleware, policy=policy)  # runs before routing
     app.add_exception_handler(TrackerError, tracker_error_handler)
@@ -144,4 +157,5 @@ def create_app(
     app.add_exception_handler(StarletteHTTPException, http_error_handler)
     app.add_exception_handler(Exception, unexpected_error_handler)
     app.include_router(router)
+    add_web_routes(app)  # last, so API routes always win
     return app

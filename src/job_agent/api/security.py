@@ -16,6 +16,11 @@ WebSocket connections are all refused: the app serves none, and browsers don't
 apply CORS to WebSockets. Only "lifespan" (server startup/shutdown) passes through
 unchecked; any other scope type is an error.
 
+Every HTTP response that passes through this middleware (including its own
+rejections) gets SECURITY_HEADERS: a strict Content-Security-Policy, no framing,
+no MIME sniffing, no referrer. The generic 500 is sent from outside all user
+middleware, so app.py adds the same headers there.
+
 There is deliberately no CORS middleware. The token is never logged and never
 accepted from a URL.
 """
@@ -25,9 +30,9 @@ from __future__ import annotations
 import secrets
 from dataclasses import dataclass
 
-from starlette.datastructures import Headers
+from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from starlette.websockets import WebSocketClose
 
 from .schemas import ErrorOut
@@ -37,6 +42,19 @@ SAFE_METHODS = frozenset({"GET", "HEAD"})  # read-only; everything else needs Or
 VITE_DEV_PORT = 5173
 LOCAL_NAMES = ("127.0.0.1", "localhost")
 POLICY_VIOLATION = 1008  # WebSocket close code
+
+# Added to every HTTP response. No exceptions are needed: fonts are bundled
+# locally (docs/DESIGN.md), and the Vite build is configured not to inline data: URLs.
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; base-uri 'none'; object-src 'none'; "
+    "form-action 'self'; frame-ancestors 'none'"
+)
+SECURITY_HEADERS = {
+    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
 
 
 def new_token() -> str:
@@ -64,6 +82,17 @@ class LocalPolicy:
         return cls(hosts=hosts, origins=frozenset(f"http://{h}" for h in hosts), token=token)
 
 
+def with_security_headers(send: Send) -> Send:
+    async def send_wrapper(message: Message) -> None:
+        if message["type"] == "http.response.start":
+            headers = MutableHeaders(scope=message)
+            for name, value in SECURITY_HEADERS.items():
+                headers[name] = value  # set, not append: this policy always wins
+        await send(message)
+
+    return send_wrapper
+
+
 def rejection(status: int, error: str, message: str) -> JSONResponse:
     return JSONResponse(ErrorOut(error=error, message=message).model_dump(), status_code=status)
 
@@ -80,6 +109,7 @@ class LocalOnlyMiddleware:
         elif kind == "websocket":
             await WebSocketClose(code=POLICY_VIOLATION)(scope, receive, send)
         elif kind == "http":
+            send = with_security_headers(send)  # covers our own rejections too
             response = self.check(scope["method"], Headers(scope=scope))
             if response is None:
                 await self.app(scope, receive, send)

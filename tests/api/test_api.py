@@ -46,7 +46,8 @@ def db_path(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def client(db_path: Path, local_client) -> TestClient:
-    return local_client(create_app(db_path))  # allowed Host, token on every request
+    # allowed Host, token on every request; web_dist=None so no test reads a real build
+    return local_client(create_app(db_path, web_dist=None))
 
 
 def seed(path: Path, clock, *steps: Status, company: str = "Acme", **fields) -> int:
@@ -89,9 +90,12 @@ def test_create_app_never_touches_the_database_at_construction() -> None:
 
 
 def test_docs_pages_are_disabled(client: TestClient) -> None:
-    # Swagger/ReDoc would load scripts from a CDN.
-    assert client.get("/docs").status_code == 404
-    assert client.get("/redoc").status_code == 404
+    # Swagger/ReDoc would load scripts from a CDN. Their paths are now ordinary
+    # front-end routes (the placeholder until web/dist is built), never the docs UI.
+    for path in ("/docs", "/redoc", "/docs/oauth2-redirect"):
+        r = client.get(path)
+        assert "hasn't been built yet" in r.text, path
+        assert "swagger" not in r.text.lower() and "redoc" not in r.text.lower(), path
 
 
 # --- GET /api/session -----------------------------------------------------------

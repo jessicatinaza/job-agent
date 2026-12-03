@@ -23,14 +23,53 @@ This is a **public portfolio repo**.
 
 Note: `scripts/seed_demo.py` deleting and rebuilding `data/demo.db` (only that file, fictional data) is approved behavior, not a violation of rule 5.
 
+## Project status
+- Done: stages 1a–1c (FastAPI over the repository, local-only security, serving `web/dist`).
+- Next: stage 2, scaffold `web/` with Vite + React + TypeScript.
+  The design spec is `docs/DESIGN.md`.
+- The Vite config must set `build.assetsInlineLimit: 0`: the CSP blocks inlined `data:` URLs.
+
 ## Architecture
-- Layering: `app/dashboard.py` → `job_agent.tracker.repository` → `job_agent.tracker.db`.
-- **No SQL outside `repository.py`** (schema DDL lives in `db.py`). The UI and future agent code call repository functions only.
-- Status transition rules live in `job_agent/tracker/models.py` (`ALLOWED_TRANSITIONS`); `applied` is only reachable via `approved`.
+- Layering: UI → API → repository → db.
+  - UI: the React front end in `web/` (built in stages), and the legacy Streamlit dashboard
+    `app/dashboard.py`, which stays until the new UI reaches parity (then ask before removing it).
+  - API: `src/job_agent/api/` (FastAPI). It calls repository functions only and serves `web/dist`.
+  - Repository: `job_agent.tracker.repository`; db: `job_agent.tracker.db`.
+- **No SQL outside `repository.py`** (schema DDL lives in `db.py`).
+- **No status rules outside `models.py`** (`ALLOWED_TRANSITIONS`, derived `ACTIVE_STATUSES` and
+  `TERMINAL_STATUSES`, `interview_rate`). `applied` is only reachable via `approved`.
+  The UI shows numbers from the API and never recomputes them.
+- The API contract is `web/openapi.json`, generated from the Pydantic schemas (see Commands).
+  The front end's TypeScript types are generated from it; never edit either by hand.
+
+## Security rules (local-only app)
+- Bind to `127.0.0.1` only. Never add a host option or bind `0.0.0.0`.
+- Never loosen the checks in `src/job_agent/api/security.py`:
+  - Host must be `127.0.0.1:<port>` or `localhost:<port>`.
+  - Every method except GET/HEAD needs a matching Origin (when present) and the
+    `X-Job-Agent-Token` header (compared with `secrets.compare_digest`).
+  - WebSockets are refused.
+  - Security headers (CSP, X-Frame-Options, nosniff, Referrer-Policy) are on every response.
+    Don't add CSP exceptions; bundle assets locally instead.
+- No CORS middleware, ever.
+- Dev mode (accepting the Vite dev server) only via the explicit `--dev` CLI flag:
+  never an environment variable or a default.
+- The per-launch token comes only from `GET /api/session`. Never log it, print it, put it in a URL,
+  or write it into any served file.
+- Paths whose first segment is `api` are API-only: an exact route or a JSON 404,
+  never the HTML fallback.
+- Every API error uses the `ErrorOut` shape `{error, message}`; never return tracebacks or
+  exception text.
 
 ## Commands
 - Install: `uv sync`
 - Tests: `uv run pytest`
-- App (real data): `uv run streamlit run app/dashboard.py`
+- App (real data): `uv run job-agent` → http://127.0.0.1:8765
+- App (demo data): `JOB_AGENT_DB=data/demo.db uv run job-agent`
+- Front-end development: `uv run job-agent --dev` (also accepts the Vite dev server on port 5173)
+- Regenerate the API contract after any API change: `uv run python -m job_agent.api.openapi`
+  (a test fails while `web/openapi.json` is stale)
+- Build the front end (once `web/` exists): `cd web && npm install && npm run build`
 - Seed demo DB: `uv run python scripts/seed_demo.py`
-- App (demo data): `JOB_AGENT_DB=data/demo.db uv run streamlit run app/dashboard.py`
+- Legacy Streamlit dashboard: `uv run streamlit run app/dashboard.py`
+  (demo: `JOB_AGENT_DB=data/demo.db uv run streamlit run app/dashboard.py`)
