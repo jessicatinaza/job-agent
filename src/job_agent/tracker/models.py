@@ -60,6 +60,35 @@ def next_statuses(current: Status) -> list[Status]:
     return [s for s in Status if s in ALLOWED_TRANSITIONS[current]]
 
 
+# --- Derived numbers (shown by the UI, never recomputed there) ---------------
+
+# Derived from the transition table, so they can't disagree with it.
+TERMINAL_STATUSES: frozenset[Status] = frozenset(
+    s for s, moves in ALLOWED_TRANSITIONS.items() if not moves
+)
+# "Roles in motion": every status that can still move, in pipeline order.
+ACTIVE_STATUSES: tuple[Status, ...] = tuple(s for s in Status if s not in TERMINAL_STATUSES)
+
+
+def interview_rate(ever_interviewed: int, ever_applied: int) -> int | None:
+    """Share of applications that reached an interview, as a whole percent.
+
+    Rounds halves *up* (12.5% -> 13%), the way people read percentages. Python's
+    round() would give 12, because it rounds halves to the nearest even number.
+    Integer arithmetic avoids float error: (200*i + a) // (2*a) == floor(100*i/a + 0.5).
+    Returns None when nothing has been applied (no rate to show yet).
+    """
+    if ever_interviewed < 0 or ever_applied < 0:
+        raise ValueError("counts cannot be negative")
+    if ever_interviewed > ever_applied:
+        raise ValueError(
+            "cannot have more interviews than applications (interview requires applied)"
+        )
+    if ever_applied == 0:
+        return None
+    return (200 * ever_interviewed + ever_applied) // (2 * ever_applied)
+
+
 # --- Errors -----------------------------------------------------------------
 
 class TrackerError(Exception):
