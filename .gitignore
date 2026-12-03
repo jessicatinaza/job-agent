@@ -5,6 +5,8 @@ resumes/
 .env
 .env.*
 !.env.example
+# Streamlit secrets (config.toml holds only the theme and is committed)
+.streamlit/secrets.toml
 
 # --- Local tool settings ---
 .claude/settings.local.json

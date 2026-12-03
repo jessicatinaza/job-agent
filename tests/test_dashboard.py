@@ -329,3 +329,53 @@ def test_undo_works_after_status_change(db_path: Path) -> None:
     assert job.status == S.FOUND
     assert len(history) == 1
     assert at.button(key="undo_button").disabled
+
+
+# --- Visuals --------------------------------------------------------------------
+
+PATH_TO = {
+    S.FOUND: [],
+    S.TAILORED: [S.TAILORED],
+    S.APPROVED: [S.TAILORED, S.APPROVED],
+    S.APPLIED: [S.TAILORED, S.APPROVED, S.APPLIED],
+    S.INTERVIEW: [S.TAILORED, S.APPROVED, S.APPLIED, S.INTERVIEW],
+    S.REJECTED: [S.TAILORED, S.APPROVED, S.APPLIED, S.REJECTED],
+    S.OFFER: [S.TAILORED, S.APPROVED, S.APPLIED, S.INTERVIEW, S.OFFER],
+    S.PASSED: [S.PASSED],
+}
+
+
+def test_status_column_shows_one_badge_per_job_for_every_status(db_path: Path) -> None:
+    for status in S:
+        seed(db_path, *PATH_TO[status], company=f"Co {status.value}")
+    at = run_app()  # every status rendered: no missing style
+
+    table = at.dataframe[0].value
+    by_company = dict(zip(table["Company"], table["Status"]))
+    assert len(by_company) == len(S)
+    for status in S:
+        assert list(by_company[f"Co {status.value}"]) == [status.value.capitalize()]
+
+
+def test_table_has_hidden_id_and_numeric_salaries(db_path: Path) -> None:
+    seed(db_path, salary_min=75_000, salary_max=95_000)
+    at = run_app()
+    table = at.dataframe[0].value
+    assert "ID" in table.columns  # still in the data, hidden by column_config
+    assert "Salary" not in table.columns
+    assert table["Base min"].iloc[0] == 75_000
+    assert table["Base max"].iloc[0] == 95_000
+
+
+def test_current_status_badge_uses_status_color(db_path: Path) -> None:
+    seed(db_path, *PATH_TO[S.OFFER])
+    at = run_app()
+    assert any(":green-badge[" in m.value and "Offer" in m.value for m in at.markdown)
+
+
+def test_history_lives_in_its_own_tab(db_path: Path) -> None:
+    seed(db_path, S.TAILORED)
+    at = run_app()
+    labels = [t.label for t in at.tabs]
+    assert labels == [":material/swap_horiz: Update", ":material/history: History (2)"]
+    assert len(at.tabs[1].dataframe[0].value) == 2

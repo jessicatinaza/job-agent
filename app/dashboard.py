@@ -27,7 +27,6 @@ from job_agent.tracker import db
 from job_agent.tracker import repository as repo
 from job_agent.tracker.models import (
     InvalidTransitionError,
-    Job,
     Status,
     TrackerError,
     WorkArrangement,
@@ -89,13 +88,23 @@ def local_time(dt: datetime, fmt: str = "%Y-%m-%d %H:%M") -> str:
     return dt.astimezone().strftime(fmt)
 
 
-def salary_range(job: Job) -> str:
-    low, high = job.salary_min, job.salary_max
-    if low is None and high is None:
-        return ""
-    if low is not None and high is not None:
-        return f"${low:,}–${high:,}"
-    return f"${low:,}+" if low is not None else f"up to ${high:,}"
+# Visual cue per status: (badge color, Material icon). Always shown together with
+# the status label, so meaning never depends on color alone.
+STATUS_STYLE: dict[Status, tuple[str, str]] = {
+    Status.FOUND: ("gray", ":material/bookmark:"),
+    Status.TAILORED: ("blue", ":material/edit_note:"),
+    Status.APPROVED: ("violet", ":material/verified:"),
+    Status.APPLIED: ("orange", ":material/send:"),
+    Status.INTERVIEW: ("yellow", ":material/forum:"),
+    Status.OFFER: ("green", ":material/celebration:"),
+    Status.REJECTED: ("red", ":material/cancel:"),
+    Status.PASSED: ("gray", ":material/skip_next:"),
+}
+
+
+def status_badge(status: Status) -> None:
+    color, icon = STATUS_STYLE[status]
+    st.badge(label(status), icon=icon, color=color)
 
 
 # --- Flash messages (survive the rerun that follows a callback) -------------------
@@ -154,19 +163,20 @@ def undo_callback(job_id: int) -> None:
 
 # --- Page -----------------------------------------------------------------------
 
-st.set_page_config(page_title="Job Tracker", page_icon="💼", layout="wide")
+st.set_page_config(page_title="Job Tracker", page_icon=":material/work:", layout="wide")
 
 db_path = db.default_db_path()
 is_demo = db_path.resolve() == (db.PROJECT_ROOT / "data" / "demo.db").resolve()
 
-st.title("Job application tracker")
-if is_demo:
-    st.badge("Demo data", icon=":material/science:", color="orange")
-st.caption(f"Database: {db_path.name}")
+st.title("Job application tracker", icon=":material/work:")
+with st.container(horizontal=True, vertical_alignment="center"):
+    if is_demo:
+        st.badge("Demo data", icon=":material/science:", color="orange")
+    st.caption(f"Database: {db_path.name}")  # file name only, never the full path
 
 # Sidebar: add a job.
 with st.sidebar:
-    st.header("Add job")
+    st.header("Add job", icon=":material/add_circle:")
     show_flash("add")
     with st.form("add_job_form"):
         st.text_input("Company *", key="new_company")
@@ -194,117 +204,149 @@ with open_db() as conn:
     current = repo.current_status_counts(conn)
     ever = repo.ever_reached_counts(conn)
 
-# Metrics.
-cols = st.columns(6)
-cols[0].metric("Tracked", len(all_jobs))
-cols[1].metric("Applied", ever[Status.APPLIED], help="Jobs that have reached 'applied' at any point")
-cols[2].metric("Interviews", ever[Status.INTERVIEW], help="Jobs that have reached 'interview' at any point")
-cols[2].caption(f"{current[Status.INTERVIEW]} active")
-cols[3].metric("Offers", current[Status.OFFER])
-cols[4].metric("Rejections", current[Status.REJECTED])
-cols[5].metric("Passed", current[Status.PASSED])
+# Metrics: bordered cards in a grid that reflows on narrow screens.
+metrics = st.grid(6)
+metrics.metric("Tracked", len(all_jobs), border=True, height="stretch")
+metrics.metric(
+    "Applied", ever[Status.APPLIED], border=True, height="stretch",
+    help="Jobs that have reached 'applied' at any point",
+)
+with metrics.cell():
+    with st.container(border=True, height="stretch"):
+        st.metric("Interviews", ever[Status.INTERVIEW], help="Jobs that have reached 'interview' at any point")
+        st.caption(f"{current[Status.INTERVIEW]} active")
+metrics.metric("Offers", current[Status.OFFER], border=True, height="stretch")
+metrics.metric("Rejections", current[Status.REJECTED], border=True, height="stretch")
+metrics.metric("Passed", current[Status.PASSED], border=True, height="stretch")
 
 if not all_jobs:
     st.info("No jobs yet. Add one from the sidebar.")
     st.stop()
 
-# Jobs table.
-st.subheader("Jobs")
-status_filter = st.selectbox(
-    "Filter by status",
-    [None, *Status],
-    format_func=lambda s: f"All ({len(all_jobs)})" if s is None else f"{label(s)} ({current[s]})",
-    key="status_filter",
-)
-jobs = all_jobs if status_filter is None else [j for j in all_jobs if j.status == status_filter]
+table_col, update_col = st.columns([3, 2], gap="medium")
 
-if not jobs:
-    st.info("No jobs in this status.")
-    st.stop()
-
-st.dataframe(
-    [
-        {
-            "ID": j.id,
-            "Company": j.company,
-            "Title": j.title,
-            "Status": label(j.status),
-            "Arrangement": j.work_arrangement.value.capitalize() if j.work_arrangement else "",
-            "Location": j.location or "",
-            "Salary": salary_range(j),
-            "Link": j.url,
-            "Updated": local_time(j.updated_at, "%Y-%m-%d"),
-        }
-        for j in jobs
-    ],
-    hide_index=True,
-    width="stretch",
-    column_config={"Link": st.column_config.LinkColumn("Link", display_text="Open")},
-)
-
-# Update one job.
-st.subheader("Update a job")
-by_id = {j.id: j for j in jobs}
-if st.session_state.get("selected_job_id") not in by_id:
-    st.session_state.pop("selected_job_id", None)  # e.g. hidden by the filter
-job_id = st.selectbox(
-    "Job",
-    list(by_id),
-    format_func=lambda i: f"#{i} · {by_id[i].company} — {by_id[i].title} ({label(by_id[i].status)})",
-    key="selected_job_id",
-)
-job = by_id[job_id]
-
-with open_db() as conn:
-    history = repo.get_history(conn, job.id)
-    undoable = repo.get_undoable_change(conn, job.id)
-
-show_flash("status")
-st.markdown(f"Current status: **{label(job.status)}**")
-
-options = next_statuses(job.status)
-if options:
-    # Keys include the status so the dropdown resets when the options change.
-    choice_key = f"next_status_{job.id}_{job.status.value}"
-    note_key = f"note_{job.id}"
-    left, right = st.columns([1, 2])
-    left.selectbox("Move to", options, format_func=label, key=choice_key)
-    right.text_input("Note (optional)", placeholder="e.g. resume v2, referral from Sam", key=note_key)
-    st.button(
-        "Update status",
-        type="primary",
-        on_click=update_status_callback,
-        args=(job.id, choice_key, note_key),
-        key="update_status_button",
+# Left: jobs table.
+with table_col:
+    st.subheader("Jobs", icon=":material/table_chart:")
+    status_filter = st.selectbox(
+        "Filter by status",
+        [None, *Status],
+        format_func=lambda s: f"All ({len(all_jobs)})" if s is None else f"{label(s)} ({current[s]})",
+        key="status_filter",
     )
-else:
-    st.info(f"'{label(job.status)}' is a final status. Use Undo to correct a mistake.")
+    jobs = all_jobs if status_filter is None else [j for j in all_jobs if j.status == status_filter]
 
-undo_label = (
-    f"Undo last change ({label(undoable.from_status)} → {label(undoable.to_status)})"
-    if undoable
-    else "Undo last change"
-)
-st.button(
-    undo_label,
-    disabled=undoable is None,
-    on_click=undo_callback,
-    args=(job.id,),
-    key="undo_button",
-    help=None if undoable else "Nothing to undo: this job hasn't changed status yet",
-)
+    if not jobs:
+        st.info("No jobs in this status.")
+        st.stop()
 
-with st.expander(f"History ({len(history)} entries)"):
     st.dataframe(
         [
             {
-                "When": local_time(change.changed_at),
-                "From": label(change.from_status) if change.from_status else "(added)",
-                "To": label(change.to_status),
-                "Note": change.note or "",
+                "ID": j.id,
+                "Company": j.company,
+                "Title": j.title,
+                "Status": [label(j.status)],  # one-item list -> one colored badge
+                "Arrangement": j.work_arrangement.value.capitalize() if j.work_arrangement else "",
+                "Location": j.location or "",
+                "Base min": j.salary_min,
+                "Base max": j.salary_max,
+                "Link": j.url,
+                "Updated": j.updated_at.astimezone().date(),  # local date
             }
-            for change in reversed(history)
+            for j in jobs
         ],
+        alt="Tracked job applications, most recently updated first",
         hide_index=True,
         width="stretch",
+        column_config={
+            "ID": None,  # hidden; the job picker shows #id
+            "Company": st.column_config.TextColumn(pinned=True),
+            "Status": st.column_config.MultiselectColumn(
+                options=[label(s) for s in Status],
+                color=[STATUS_STYLE[s][0] for s in Status],
+            ),
+            "Base min": st.column_config.NumberColumn(format="$%,d"),
+            "Base max": st.column_config.NumberColumn(format="$%,d"),
+            "Link": st.column_config.LinkColumn("Link", display_text="Open"),
+            "Updated": st.column_config.DateColumn(format="MMM D, YYYY"),
+        },
     )
+
+# Right: update one job.
+update_card = update_col.container(border=True)
+update_card.subheader("Update a job", icon=":material/edit:")
+by_id = {j.id: j for j in jobs}
+if st.session_state.get("selected_job_id") not in by_id:
+    st.session_state.pop("selected_job_id", None)  # e.g. hidden by the filter
+with update_card:
+    job_id = st.selectbox(
+        "Job",
+        list(by_id),
+        format_func=lambda i: f"#{i} · {by_id[i].company} — {by_id[i].title} ({label(by_id[i].status)})",
+        key="selected_job_id",
+    )
+    job = by_id[job_id]
+
+    with open_db() as conn:
+        history = repo.get_history(conn, job.id)
+        undoable = repo.get_undoable_change(conn, job.id)
+
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.markdown("Current status:")
+        status_badge(job.status)
+
+    update_tab, history_tab = st.tabs(
+        [":material/swap_horiz: Update", f":material/history: History ({len(history)})"]
+    )
+
+    with update_tab:
+        show_flash("status")
+        options = next_statuses(job.status)
+        if options:
+            # Keys include the status so the dropdown resets when the options change.
+            choice_key = f"next_status_{job.id}_{job.status.value}"
+            note_key = f"note_{job.id}"
+            st.selectbox("Move to", options, format_func=label, key=choice_key)
+            st.text_input("Note (optional)", placeholder="e.g. resume v2, referral from Sam", key=note_key)
+        else:
+            st.info(f"'{label(job.status)}' is a final status. Use Undo to correct a mistake.")
+
+        undo_label = (
+            f"Undo last change ({label(undoable.from_status)} → {label(undoable.to_status)})"
+            if undoable
+            else "Undo last change"
+        )
+        with st.container(horizontal=True):
+            if options:
+                st.button(
+                    "Update status",
+                    type="primary",
+                    on_click=update_status_callback,
+                    args=(job.id, choice_key, note_key),
+                    key="update_status_button",
+                )
+            st.button(
+                undo_label,
+                disabled=undoable is None,
+                on_click=undo_callback,
+                args=(job.id,),
+                key="undo_button",
+                help=None if undoable else "Nothing to undo: this job hasn't changed status yet",
+            )
+
+    with history_tab:
+        st.dataframe(
+            [
+                {
+                    "When": local_time(change.changed_at),
+                    "From": label(change.from_status) if change.from_status else "(added)",
+                    "To": label(change.to_status),
+                    "Note": change.note or "",
+                }
+                for change in reversed(history)
+            ],
+            alt="Status history for the selected job, newest first",
+            hide_index=True,
+            width="stretch",
+        )
