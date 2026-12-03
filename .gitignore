@@ -8,6 +8,9 @@ resumes/
 
 # --- Local tool settings ---
 .claude/settings.local.json
+# AI-assistant skill symlinks into .venv (machine-specific)
+.agents/
+.claude/skills/
 
 # --- Python / tooling ---
 .venv/
