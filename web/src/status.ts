@@ -18,3 +18,11 @@ export const STATUS_LABEL: Record<Status, string> = {
 };
 
 export const STATUS_ORDER = Object.keys(STATUS_LABEL) as Status[];
+
+/** The board's six columns, left to right (DESIGN.md "Layout"). */
+export const BOARD_STATUSES: readonly Status[] = [
+  "found", "tailored", "approved", "applied", "interview", "offer",
+];
+
+/** Shown in the Closed row below the board. */
+export const CLOSED_STATUSES: readonly Status[] = ["rejected", "passed"];

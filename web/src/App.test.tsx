@@ -1,12 +1,10 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, type Session, type StatusCounts, type Summary } from "./api/client";
+import { ApiError, type Job, type Session, type Summary } from "./api/client";
 import { App } from "./App";
+import { counts, detailFor, makeJob } from "./test/fixtures";
 
-const counts = (o: Partial<StatusCounts> = {}): StatusCounts => ({
-  found: 0, tailored: 0, approved: 0, applied: 0, interview: 0, offer: 0, rejected: 0, passed: 0, ...o,
-});
 const SUMMARY: Summary = {
   total: 6, active: 4, interview_rate: 67,
   current: counts({ found: 2, tailored: 1, interview: 1, offer: 1, rejected: 1 }),
@@ -14,38 +12,97 @@ const SUMMARY: Summary = {
 };
 const TOKEN = "s".repeat(43);
 const session = (demo: boolean): Session => ({ token: TOKEN, demo, db_name: demo ? "demo.db" : "jobs.db" });
+const JOBS: Job[] = [
+  makeJob({ id: 1, company: "Northwind Labs", status: "found" }),
+  makeJob({ id: 2, company: "Bluefin Studio", status: "found" }),
+];
 
-const client = (demo: boolean, summary: Promise<Summary> = Promise.resolve(SUMMARY)) => ({
-  getSession: () => Promise.resolve(session(demo)),
-  getSummary: () => summary,
+function fakeClient({ demo = false, summary = Promise.resolve(SUMMARY), jobs = () => Promise.resolve(JOBS) } = {}) {
+  return {
+    getSession: () => Promise.resolve(session(demo)),
+    getSummary: vi.fn(() => summary),
+    getJobs: vi.fn(jobs),
+    getJob: vi.fn((id: number) => Promise.resolve(detailFor(JOBS.find((j) => j.id === id)!))),
+  };
+}
+
+function showTab() {
+  act(() => {
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
+afterEach(() => {
+  Reflect.deleteProperty(document, "visibilityState");
 });
 
 describe("App", () => {
-  it("renders the header, hero and funnel from the API", async () => {
-    render(<App client={client(false)} />);
+  it("renders the header, hero, funnel and board from the API", async () => {
+    render(<App client={fakeClient()} />);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("4 roles in motion");
     expect(screen.getByRole("heading", { name: "Current status" })).toBeTruthy();
-    expect(screen.getByText("Pipeline")).toBeTruthy();
+    expect(screen.getByRole("region", { name: /^Found/ })).toBeTruthy();
+    expect(screen.getByText("Select a role to see its history and what you can do next.")).toBeTruthy();
   });
 
   it("shows the Demo data pill only when the session says demo", async () => {
-    const { unmount } = render(<App client={client(true)} />);
+    const { unmount } = render(<App client={fakeClient({ demo: true })} />);
     expect(await screen.findByText("Demo data")).toBeTruthy();
     unmount();
-    render(<App client={client(false)} />);
+    render(<App client={fakeClient({ demo: false })} />);
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByText("Demo data")).toBeNull();
   });
 
   it("never puts the token in the page", async () => {
-    const { container } = render(<App client={client(true)} />);
+    const { container } = render(<App client={fakeClient({ demo: true })} />);
     await screen.findByRole("heading", { level: 1 });
     expect(container.innerHTML).not.toContain(TOKEN);
   });
 
-  it("shows the server's message when loading fails", async () => {
+  it("selecting a card loads its details", async () => {
+    const client = fakeClient();
+    render(<App client={client} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Northwind Labs/ }));
+    expect((await screen.findByRole("heading", { level: 2, name: "Northwind Labs" })).textContent).toBe("Northwind Labs");
+    expect(client.getJob).toHaveBeenCalledWith(1);
+  });
+
+  it("keeps the selected job selected when the board refreshes", async () => {
+    let jobs = JOBS;
+    const client = fakeClient({ jobs: () => Promise.resolve(jobs) });
+    render(<App client={client} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Northwind Labs/ }));
+    await screen.findByRole("heading", { level: 2, name: "Northwind Labs" });
+
+    jobs = [{ ...JOBS[0]!, status: "tailored" }, JOBS[1]!]; // the selected job moved column
+    showTab();
+    await waitFor(() => expect(client.getJobs).toHaveBeenCalledTimes(2));
+
+    const tailored = screen.getByRole("region", { name: /^Tailored/ });
+    const card = await within(tailored).findByRole("button", { name: /Northwind Labs/ });
+    expect(card.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("heading", { level: 2, name: "Northwind Labs" })).toBeTruthy();
+    await waitFor(() => expect(client.getJob).toHaveBeenCalledTimes(2)); // the panel reloaded the same job
+  });
+
+  it("keeps the last data on screen when a refresh fails", async () => {
+    let fail = false;
+    const client = fakeClient({
+      jobs: () => (fail ? Promise.reject(new ApiError(503, "database_busy", "Busy.")) : Promise.resolve(JOBS)),
+    });
+    render(<App client={client} />);
+    await screen.findByRole("button", { name: /Northwind Labs/ });
+    fail = true;
+    showTab();
+    expect((await screen.findByRole("alert")).textContent).toContain("Couldn't refresh: Busy.");
+    expect(screen.getByRole("button", { name: /Northwind Labs/ })).toBeTruthy();
+  });
+
+  it("shows the server's message when the first load fails", async () => {
     const failing = Promise.reject(new ApiError(503, "database_busy", "The database is busy. Try again."));
-    render(<App client={client(false, failing)} />);
+    render(<App client={fakeClient({ summary: failing })} />);
     expect((await screen.findByRole("alert")).textContent).toContain("The database is busy. Try again.");
   });
 });

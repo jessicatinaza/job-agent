@@ -25,6 +25,16 @@ h3 {
   outline-offset: 2px;
 }
 
+/* Hidden on screen, still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* DESIGN.md "Section label": Inter 500, 12px, uppercase, wide tracking. Also the hero kicker. */
 .section-label {
   margin: 0;

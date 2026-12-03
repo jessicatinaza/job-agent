@@ -19,6 +19,29 @@
   background: var(--surface);
 }
 
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+  align-items: start;
+  gap: 24px;
+}
+
+.workspace > .panel {
+  position: sticky;
+  top: 24px;
+}
+
+/* Below this width the board (min 640px) and the panel can't sit side by side. */
+@media (max-width: 1100px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspace > .panel {
+    position: static;
+  }
+}
+
 @media (max-width: 720px) {
   :root {
     --page-padding: 20px;

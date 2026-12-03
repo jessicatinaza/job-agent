@@ -1,0 +1,78 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { counts, makeJob, NOW } from "../test/fixtures";
+import { Board } from "./Board";
+
+const JOBS = [
+  makeJob({ id: 1, company: "Northwind Labs", status: "found", work_arrangement: "remote", salary_min: 50_000, salary_max: 65_000 }),
+  makeJob({ id: 2, company: "Bluefin Studio", status: "found" }),
+  makeJob({ id: 3, company: "Pinecone Health", status: "interview" }),
+  makeJob({ id: 4, company: "Harbor Freight Co", status: "rejected" }),
+];
+// Deliberately not the card counts: the headers must show the API's numbers.
+const COUNTS = counts({ found: 9, interview: 5, rejected: 1 });
+
+const renderBoard = (selectedId: number | null = null, onSelect = vi.fn()) =>
+  render(<Board jobs={JOBS} counts={COUNTS} now={NOW} selectedId={selectedId} onSelect={onSelect} />);
+
+const column = (label: string) => screen.getByRole("region", { name: new RegExp(`^${label}`) });
+
+describe("Board", () => {
+  it("shows six columns in order, with counts from the API summary", () => {
+    renderBoard();
+    const headers = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(headers).toEqual(["Found9", "Tailored0", "Approved0", "Applied0", "Interview5", "Offer0", "Closed"]);
+  });
+
+  it("puts each card in its status column, and closed jobs in the Closed row", () => {
+    renderBoard();
+    expect(within(column("Found")).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      expect.stringContaining("Northwind Labs"),
+      expect.stringContaining("Bluefin Studio"),
+    ]);
+    expect(within(column("Interview")).getByRole("button").textContent).toContain("Pinecone Health");
+    const closed = within(column("Closed")).getByRole("button");
+    expect(closed.textContent).toContain("Harbor Freight Co");
+    expect(closed.textContent).toContain("Rejected");
+  });
+
+  it("shows 'Nothing here' in empty columns", () => {
+    renderBoard();
+    expect(within(column("Tailored")).getByText("Nothing here")).toBeTruthy();
+  });
+
+  it("shows the card meta and age, with a spoken version of the age", () => {
+    renderBoard();
+    const card = within(column("Found")).getAllByRole("button")[0]!;
+    expect(card.textContent).toContain("Remote · $50K–$65K");
+    expect(card.textContent).toContain("26d");
+    expect(card.textContent).toContain("added 26 days ago");
+  });
+
+  it("shows no age, not 'NaNd', for an unreadable timestamp", () => {
+    const odd = makeJob({ id: 9, company: "Odd Timestamp Ltd", created_at: "2026-11-07 12:00:00" });
+    render(<Board jobs={[odd]} counts={counts({ found: 1 })} now={NOW} selectedId={null} onSelect={vi.fn()} />);
+    const card = screen.getByRole("button", { name: /Odd Timestamp Ltd/ });
+    expect(card.textContent).not.toMatch(/NaN|\dd$|added/);
+  });
+
+  it("uses real, focusable buttons for every card (keyboard works natively)", () => {
+    renderBoard();
+    for (const button of screen.getAllByRole("button")) {
+      expect(button).toBeInstanceOf(HTMLButtonElement);
+      expect(button.getAttribute("type")).toBe("button");
+      button.focus();
+      expect(document.activeElement).toBe(button);
+    }
+  });
+
+  it("marks the selected card and reports clicks by id", () => {
+    const onSelect = vi.fn();
+    renderBoard(3, onSelect);
+    const pressed = screen.getAllByRole("button").filter((b) => b.getAttribute("aria-pressed") === "true");
+    expect(pressed.map((b) => b.textContent)).toEqual([expect.stringContaining("Pinecone Health")]);
+    fireEvent.click(within(column("Closed")).getByRole("button"));
+    expect(onSelect).toHaveBeenCalledWith(4);
+  });
+});

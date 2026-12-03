@@ -1,0 +1,119 @@
+import type { Job, Status, StatusCounts } from "../api/client";
+import { ageDays, cardMeta } from "../format";
+import { BOARD_STATUSES, CLOSED_STATUSES, STATUS_LABEL } from "../status";
+import { StatusDot } from "./StatusDot";
+import "./Board.css";
+
+type Selection = { selectedId: number | null; onSelect: (id: number) => void };
+
+type BoardProps = Selection & {
+  jobs: Job[];
+  counts: StatusCounts; // from /api/summary: the column counts are never recounted here
+  now: Date;
+};
+
+export function Board({ jobs, counts, now, selectedId, onSelect }: BoardProps) {
+  const jobsIn = (status: Status) => jobs.filter((job) => job.status === status);
+  const closed = jobs.filter((job) => CLOSED_STATUSES.includes(job.status));
+  return (
+    <section className="board" aria-labelledby="board-heading">
+      <h2 id="board-heading" className="visually-hidden">
+        Board
+      </h2>
+      <div className="board__columns">
+        {BOARD_STATUSES.map((status) => (
+          <Column
+            key={status}
+            status={status}
+            count={counts[status]}
+            jobs={jobsIn(status)}
+            now={now}
+            selectedId={selectedId}
+            onSelect={onSelect}
+          />
+        ))}
+      </div>
+      <ClosedRow jobs={closed} selectedId={selectedId} onSelect={onSelect} />
+    </section>
+  );
+}
+
+type ColumnProps = Selection & { status: Status; count: number; jobs: Job[]; now: Date };
+
+function Column({ status, count, jobs, now, selectedId, onSelect }: ColumnProps) {
+  const headingId = `column-${status}`;
+  return (
+    <section className="column" aria-labelledby={headingId}>
+      <h3 id={headingId} className="column__header" data-status={status}>
+        <StatusDot status={status} />
+        <span>{STATUS_LABEL[status]}</span>
+        <span className="column__count">{count}</span>
+      </h3>
+      {jobs.length === 0 ? (
+        <p className="column__empty">Nothing here</p>
+      ) : (
+        <ul className="column__cards">
+          {jobs.map((job) => (
+            <li key={job.id}>
+              <JobCard job={job} now={now} selected={job.id === selectedId} onSelect={onSelect} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+type CardProps = { job: Job; now: Date; selected: boolean; onSelect: (id: number) => void };
+
+export function JobCard({ job, now, selected, onSelect }: CardProps) {
+  const days = ageDays(job.created_at, now); // null if the timestamp is unreadable: show no age
+  return (
+    <button type="button" className="job-card" aria-pressed={selected} onClick={() => onSelect(job.id)}>
+      <span className="job-card__company">{job.company}</span>
+      <span className="job-card__title">{job.title}</span>
+      <span className="job-card__meta">
+        <span>{cardMeta(job)}</span>
+        {days !== null && (
+          <span>
+            <span aria-hidden="true">{days}d</span>
+            <span className="visually-hidden">, added {days === 1 ? "1 day" : `${days} days`} ago</span>
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
+
+function ClosedRow({ jobs, selectedId, onSelect }: Selection & { jobs: Job[] }) {
+  return (
+    <section className="closed" aria-labelledby="closed-heading">
+      <h3 id="closed-heading" className="section-label">
+        Closed
+      </h3>
+      {jobs.length === 0 ? (
+        <p className="closed__empty">Nothing closed yet</p>
+      ) : (
+        <ul className="closed__list">
+          {jobs.map((job) => (
+            <li key={job.id}>
+              <button
+                type="button"
+                className="closed-item"
+                aria-pressed={job.id === selectedId}
+                onClick={() => onSelect(job.id)}
+              >
+                <StatusDot status={job.status} />
+                <span className="closed-item__text">
+                  <span className="closed-item__company">{job.company}</span>
+                  <span className="closed-item__title">{job.title}</span>
+                </span>
+                <span className="closed-item__status">{STATUS_LABEL[job.status]}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

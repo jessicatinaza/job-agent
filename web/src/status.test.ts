@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STATUS_LABEL, STATUS_ORDER } from "./status";
+import { BOARD_STATUSES, CLOSED_STATUSES, STATUS_LABEL, STATUS_ORDER } from "./status";
 import statusCss from "./styles/status.css?raw";
 import tokensCss from "./styles/tokens.css?raw";
 
@@ -9,6 +9,11 @@ describe("status styling", () => {
     expect(STATUS_ORDER).toEqual([
       "found", "tailored", "approved", "applied", "interview", "offer", "rejected", "passed",
     ]);
+  });
+
+  it("splits every status between the board and the Closed row, once each", () => {
+    expect([...BOARD_STATUSES, ...CLOSED_STATUSES].sort()).toEqual([...STATUS_ORDER].sort());
+    expect(BOARD_STATUSES).toEqual(["found", "tailored", "approved", "applied", "interview", "offer"]);
   });
 
   it.each(STATUS_ORDER)("%s has a label, a color token and a CSS rule", (status) => {

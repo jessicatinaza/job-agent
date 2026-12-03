@@ -13,6 +13,10 @@ export type Session = Schemas["Session"];
 export type Summary = Schemas["Summary"];
 export type Status = Schemas["Status"];
 export type StatusCounts = Schemas["StatusCounts"];
+export type Job = Schemas["JobOut"];
+export type JobDetail = Schemas["JobDetail"];
+export type StatusChange = Schemas["StatusChangeOut"];
+export type WorkArrangement = Schemas["WorkArrangement"];
 
 export const TOKEN_HEADER = "X-Job-Agent-Token";
 const SAFE_METHODS = new Set(["GET", "HEAD"]);
@@ -30,6 +34,11 @@ export class ApiError extends Error {
     this.code = code;
     this.existingJobId = existingJobId;
   }
+}
+
+/** A readable message from anything thrown (ApiError carries the server's message). */
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function isErrorOut(value: unknown): value is Schemas["ErrorOut"] {
@@ -93,6 +102,8 @@ export function createClient(fetchImpl: typeof fetch = (...args) => fetch(...arg
   return {
     getSession,
     getSummary: () => send<Summary>("GET", "/api/summary"),
+    getJobs: () => send<Job[]>("GET", "/api/jobs"),
+    getJob: (id: number) => send<JobDetail>("GET", `/api/jobs/${id}`),
     get: <T>(path: string) => send<T>("GET", path),
     post: <T>(path: string, body?: unknown) => send<T>("POST", path, body),
   };

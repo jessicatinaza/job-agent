@@ -48,6 +48,13 @@ describe("API client", () => {
     }
   });
 
+  it("loads one job's details with a GET and no token", async () => {
+    const fetch = fakeFetch(() => json(200, { job: {}, history: [], next_statuses: [], undoable: null }));
+    await createClient(fetch).getJob(7);
+    expect(calls(fetch)).toEqual(["/api/jobs/7"]);
+    expect(headersOf(fetch.mock.calls[0]![1]!)).not.toHaveProperty(TOKEN_HEADER);
+  });
+
   it("never puts the token in a URL", async () => {
     const fetch = fakeFetch(() => json(200, {}));
     await createClient(fetch).post("/api/jobs/1/undo");
