@@ -4,6 +4,12 @@
 # Light and dark sections keep the appearance toggle in the app's settings.
 # Never put secrets here; they belong in .streamlit/secrets.toml (gitignored).
 
+[client]
+# Hide Streamlit's developer options (rerun, clear cache, deploy); the menu
+# with the light/dark setting stays. For the developer menu while working:
+#   uv run streamlit run app/dashboard.py --client.toolbarMode=developer
+toolbarMode = "viewer"
+
 [theme]
 showWidgetBorder = true
 showSidebarBorder = true
@@ -17,6 +23,8 @@ headingFontWeights = [700, 600, 600, 600, 500, 500]
 linkUnderline = false
 paddingTop = "0.5rem"
 paddingBottom = "3rem"
+# Smaller metric numbers (default 2.25rem) so the six cards stay compact.
+metricValueFontSize = "1.75rem"
 
 [theme.light]
 primaryColor = "#1D4ED8"

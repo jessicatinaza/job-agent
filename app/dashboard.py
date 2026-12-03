@@ -18,6 +18,7 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import datetime
 from typing import TypeVar
 
@@ -88,23 +89,65 @@ def local_time(dt: datetime, fmt: str = "%Y-%m-%d %H:%M") -> str:
     return dt.astimezone().strftime(fmt)
 
 
-# Visual cue per status: (badge color, Material icon). Always shown together with
-# the status label, so meaning never depends on color alone.
-STATUS_STYLE: dict[Status, tuple[str, str]] = {
-    Status.FOUND: ("gray", ":material/bookmark:"),
-    Status.TAILORED: ("blue", ":material/edit_note:"),
-    Status.APPROVED: ("violet", ":material/verified:"),
-    Status.APPLIED: ("orange", ":material/send:"),
-    Status.INTERVIEW: ("yellow", ":material/forum:"),
-    Status.OFFER: ("green", ":material/celebration:"),
-    Status.REJECTED: ("red", ":material/cancel:"),
-    Status.PASSED: ("gray", ":material/skip_next:"),
+def money(amount: int) -> str:
+    """Compact dollars: 50000 -> $50K, 52500 -> $52.5K, 1200000 -> $1.2M."""
+    for size, suffix in ((1_000_000, "M"), (1_000, "K")):
+        if amount >= size:
+            return f"${amount / size:.1f}".removesuffix(".0") + suffix
+    return f"${amount}"
+
+
+def salary_text(low: int | None, high: int | None) -> str:
+    """One readable salary range; an em dash when there is no salary (never 'None')."""
+    if low is not None and high is not None:
+        return money(low) if low == high else f"{money(low)}–{money(high)}"
+    if low is not None:
+        return f"{money(low)}+"
+    if high is not None:
+        return f"Up to {money(high)}"
+    return "—"
+
+
+# --- Status colors: the one place they are defined ------------------------------
+
+@dataclass(frozen=True)
+class StatusStyle:
+    badge: str  # named color for st.badge, which only has an 8-color palette
+    fill: str   # cell color in tables, which accept any CSS color
+    icon: str   # Material icon on the "Current status" chip
+
+
+# Fill colors are the theme's light palette from .streamlit/config.toml, so table
+# cells and badges match. Every badge also shows its text label, so meaning never
+# depends on color alone.
+STATUS_STYLE: dict[Status, StatusStyle] = {
+    Status.FOUND: StatusStyle("gray", "#64748B", ":material/bookmark:"),
+    Status.TAILORED: StatusStyle("violet", "#7C3AED", ":material/edit_note:"),
+    Status.APPROVED: StatusStyle("blue", "#1D4ED8", ":material/verified:"),
+    Status.APPLIED: StatusStyle("orange", "#EA580C", ":material/send:"),
+    Status.INTERVIEW: StatusStyle("yellow", "#D97706", ":material/forum:"),
+    Status.OFFER: StatusStyle("green", "#059669", ":material/celebration:"),
+    Status.REJECTED: StatusStyle("red", "#DC2626", ":material/cancel:"),
+    # Badges have no lighter gray, so the chip uses standard gray (its icon and
+    # text still tell it apart from Found); table cells get the dimmer gray.
+    Status.PASSED: StatusStyle("gray", "#94A3B8", ":material/skip_next:"),
 }
 
 
 def status_badge(status: Status) -> None:
-    color, icon = STATUS_STYLE[status]
-    st.badge(label(status), icon=icon, color=color)
+    style = STATUS_STYLE[status]
+    st.badge(label(status), icon=style.icon, color=style.badge)
+
+
+def status_column(title: str, **kwargs) -> st.column_config.MultiselectColumn:
+    """A read-only table column that shows statuses as colored, labelled pills.
+    Cell values are lists of labels: [] for no status, ["Applied"] for one."""
+    return st.column_config.MultiselectColumn(
+        title,
+        options=[label(s) for s in Status],
+        color=[STATUS_STYLE[s].fill for s in Status],
+        **kwargs,
+    )
 
 
 # --- Flash messages (survive the rerun that follows a callback) -------------------
@@ -182,21 +225,22 @@ with st.sidebar:
         st.text_input("Company *", key="new_company")
         st.text_input("Job title *", key="new_title")
         st.text_input("Posting URL", key="new_url")
-        st.text_input("Location", key="new_location")
-        st.selectbox(
-            "Work arrangement",
-            [None, *WorkArrangement],
-            format_func=lambda w: "—" if w is None else w.value.capitalize(),
-            key="new_work_arrangement",
-        )
-        low, high = st.columns(2)
-        low.number_input("Salary min", min_value=0, step=5_000, value=None, key="new_salary_min")
-        high.number_input("Salary max", min_value=0, step=5_000, value=None, key="new_salary_max")
-        st.text_input("Source", placeholder="e.g. company site, referral", key="new_source")
-        st.text_input("Contact name", key="new_contact_name")
-        st.text_input("Contact email", key="new_contact_email")
-        st.text_area("Description", key="new_description")
-        st.text_area("Notes", key="new_notes")
+        with st.expander("More details", icon=":material/tune:"):  # collapsed by default
+            st.text_input("Location", key="new_location")
+            st.selectbox(
+                "Work arrangement",
+                [None, *WorkArrangement],
+                format_func=lambda w: "—" if w is None else w.value.capitalize(),
+                key="new_work_arrangement",
+            )
+            low, high = st.columns(2)
+            low.number_input("Salary min", min_value=0, step=5_000, value=None, key="new_salary_min")
+            high.number_input("Salary max", min_value=0, step=5_000, value=None, key="new_salary_max")
+            st.text_input("Source", placeholder="e.g. company site, referral", key="new_source")
+            st.text_input("Contact name", key="new_contact_name")
+            st.text_input("Contact email", key="new_contact_email")
+            st.text_area("Description", key="new_description")
+            st.text_area("Notes", key="new_notes")
         st.form_submit_button("Add job", type="primary", on_click=add_job_callback)
 
 with open_db() as conn:
@@ -204,17 +248,18 @@ with open_db() as conn:
     current = repo.current_status_counts(conn)
     ever = repo.ever_reached_counts(conn)
 
-# Metrics: bordered cards in a grid that reflows on narrow screens.
-metrics = st.grid(6)
+# Metrics: six compact bordered cards on one row; wraps only on very narrow screens.
+metrics = st.grid(6, min_column_width=110)
 metrics.metric("Tracked", len(all_jobs), border=True, height="stretch")
 metrics.metric(
     "Applied", ever[Status.APPLIED], border=True, height="stretch",
     help="Jobs that have reached 'applied' at any point",
 )
-with metrics.cell():
-    with st.container(border=True, height="stretch"):
-        st.metric("Interviews", ever[Status.INTERVIEW], help="Jobs that have reached 'interview' at any point")
-        st.caption(f"{current[Status.INTERVIEW]} active")
+metrics.metric(
+    "Interviews", ever[Status.INTERVIEW], border=True, height="stretch",
+    delta=f"{current[Status.INTERVIEW]} active", delta_color="off", delta_arrow="off",
+    help="Jobs that have reached 'interview' at any point",
+)
 metrics.metric("Offers", current[Status.OFFER], border=True, height="stretch")
 metrics.metric("Rejections", current[Status.REJECTED], border=True, height="stretch")
 metrics.metric("Passed", current[Status.PASSED], border=True, height="stretch")
@@ -246,30 +291,25 @@ with table_col:
                 "ID": j.id,
                 "Company": j.company,
                 "Title": j.title,
-                "Status": [label(j.status)],  # one-item list -> one colored badge
-                "Arrangement": j.work_arrangement.value.capitalize() if j.work_arrangement else "",
-                "Location": j.location or "",
-                "Base min": j.salary_min,
-                "Base max": j.salary_max,
-                "Link": j.url,
+                "Status": [label(j.status)],  # one-item list -> one colored pill
+                "Base salary": salary_text(j.salary_min, j.salary_max),
                 "Updated": j.updated_at.astimezone().date(),  # local date
+                "Link": j.url,
             }
             for j in jobs
         ],
         alt="Tracked job applications, most recently updated first",
         hide_index=True,
         width="stretch",
+        # Set widths (pixels) add up to about 670, so the table fits beside the update card.
         column_config={
             "ID": None,  # hidden; the job picker shows #id
-            "Company": st.column_config.TextColumn(pinned=True),
-            "Status": st.column_config.MultiselectColumn(
-                options=[label(s) for s in Status],
-                color=[STATUS_STYLE[s][0] for s in Status],
-            ),
-            "Base min": st.column_config.NumberColumn(format="$%,d"),
-            "Base max": st.column_config.NumberColumn(format="$%,d"),
-            "Link": st.column_config.LinkColumn("Link", display_text="Open"),
-            "Updated": st.column_config.DateColumn(format="MMM D, YYYY"),
+            "Company": st.column_config.TextColumn(pinned=True, width=140),
+            "Title": st.column_config.TextColumn(width=190),
+            "Status": status_column("Status", width=100),
+            "Base salary": st.column_config.TextColumn(width=105),
+            "Updated": st.column_config.DateColumn(format="MMM D", width=80),
+            "Link": st.column_config.LinkColumn("Link", display_text="Open", width=55),
         },
     )
 
@@ -295,6 +335,15 @@ with update_card:
     with st.container(horizontal=True, vertical_alignment="center"):
         st.markdown("Current status:")
         status_badge(job.status)
+    # Details that don't fit in the table, for the selected job only.
+    details = [
+        job.work_arrangement.value.capitalize() if job.work_arrangement else None,
+        job.location,
+        salary_text(job.salary_min, job.salary_max) if (job.salary_min, job.salary_max) != (None, None) else None,
+    ]
+    details = [d for i, d in enumerate(details) if d and d not in details[:i]]  # e.g. "Remote · Remote"
+    if details:
+        st.caption(" · ".join(details))
 
     update_tab, history_tab = st.tabs(
         [":material/swap_horiz: Update", f":material/history: History ({len(history)})"]
@@ -340,13 +389,15 @@ with update_card:
             [
                 {
                     "When": local_time(change.changed_at),
-                    "From": label(change.from_status) if change.from_status else "(added)",
-                    "To": label(change.to_status),
-                    "Note": change.note or "",
+                    # The first entry has no "from" status: the job was just added.
+                    "From": [label(change.from_status)] if change.from_status else [],
+                    "To": [label(change.to_status)],
+                    "Note": change.note or ("" if change.from_status else "Added to tracker"),
                 }
                 for change in reversed(history)
             ],
             alt="Status history for the selected job, newest first",
             hide_index=True,
             width="stretch",
+            column_config={"From": status_column("From"), "To": status_column("To")},
         )

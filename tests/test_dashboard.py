@@ -8,7 +8,9 @@ Every app run asserts there was no uncaught exception.
 
 from __future__ import annotations
 
+import json
 import sqlite3
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -123,7 +125,8 @@ def test_metrics_reflect_ever_and_current_counts(db_path: Path) -> None:
         "Tracked": "3", "Applied": "2", "Interviews": "2",
         "Offers": "0", "Rejections": "1", "Passed": "1",
     }
-    assert any(c.value == "1 active" for c in at.caption)
+    interviews = next(m for m in at.metric if m.label == "Interviews")
+    assert interviews.proto.delta == "1 active"
 
 
 def tracking_factory(opened: list[sqlite3.Connection]) -> type[sqlite3.Connection]:
@@ -357,14 +360,51 @@ def test_status_column_shows_one_badge_per_job_for_every_status(db_path: Path) -
         assert list(by_company[f"Co {status.value}"]) == [status.value.capitalize()]
 
 
-def test_table_has_hidden_id_and_numeric_salaries(db_path: Path) -> None:
-    seed(db_path, salary_min=75_000, salary_max=95_000)
+def column_config(element) -> dict:
+    """The column_config a dataframe was rendered with, as plain JSON."""
+    return json.loads(element.proto.columns)
+
+
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        ({"salary_min": 50_000, "salary_max": 65_000}, "$50K–$65K"),
+        ({"salary_min": 52_500, "salary_max": 1_200_000}, "$52.5K–$1.2M"),
+        ({"salary_min": 60_000, "salary_max": 60_000}, "$60K"),
+        ({"salary_min": 50_000}, "$50K+"),
+        ({"salary_max": 65_000}, "Up to $65K"),
+        ({}, "—"),
+    ],
+)
+def test_base_salary_is_one_readable_column(db_path: Path, fields: dict, expected: str) -> None:
+    seed(db_path, **fields)
+    table = run_app().dataframe[0].value
+    assert table["Base salary"].iloc[0] == expected
+    assert table["Base salary"].map(type).eq(str).all()  # text, never a null shown as "None"
+
+
+def test_table_shows_six_columns_with_widths_and_hidden_id(db_path: Path) -> None:
+    seed(db_path, url="https://careers.example.com/acme/1", location="Riverton")
+    element = run_app().dataframe[0]
+    config = column_config(element)
+    visible = [c for c in element.value.columns if not config.get(c, {}).get("hidden")]
+    assert visible == ["Company", "Title", "Status", "Base salary", "Updated", "Link"]
+    assert config["ID"]["hidden"]  # still in the data for reference, not shown
+    assert all(isinstance(config[c].get("width"), int) for c in visible)
+
+
+def test_every_status_has_its_own_table_color(db_path: Path) -> None:
+    seed(db_path)
+    options = column_config(run_app().dataframe[0])["Status"]["type_config"]["options"]
+    colors = {o["value"]: o["color"] for o in options}
+    assert set(colors) == {s.value.capitalize() for s in S}  # labels unchanged
+    assert len(set(colors.values())) == len(S)  # no two statuses share a color
+
+
+def test_selected_job_details_appear_under_the_status_chip(db_path: Path) -> None:
+    seed(db_path, work_arrangement="remote", location="Remote", salary_min=55_000, salary_max=65_000)
     at = run_app()
-    table = at.dataframe[0].value
-    assert "ID" in table.columns  # still in the data, hidden by column_config
-    assert "Salary" not in table.columns
-    assert table["Base min"].iloc[0] == 75_000
-    assert table["Base max"].iloc[0] == 95_000
+    assert "Remote · $55K–$65K" in [c.value for c in at.caption]  # duplicate "Remote" dropped
 
 
 def test_current_status_badge_uses_status_color(db_path: Path) -> None:
@@ -379,3 +419,36 @@ def test_history_lives_in_its_own_tab(db_path: Path) -> None:
     labels = [t.label for t in at.tabs]
     assert labels == [":material/swap_horiz: Update", ":material/history: History (2)"]
     assert len(at.tabs[1].dataframe[0].value) == 2
+
+
+def test_history_uses_the_same_status_colors(db_path: Path) -> None:
+    seed(db_path, S.TAILORED, S.PASSED)
+    history = run_app().tabs[1].dataframe[0]
+    rows = history.value  # newest first
+    assert [list(v) for v in rows["To"]] == [["Passed"], ["Tailored"], ["Found"]]
+    assert [list(v) for v in rows["From"]] == [["Tailored"], ["Found"], []]
+    assert rows["Note"].iloc[-1] == "Added to tracker"
+    config = column_config(history)
+    jobs_options = column_config(run_app().dataframe[0])["Status"]["type_config"]["options"]
+    assert config["From"]["type_config"]["options"] == jobs_options
+    assert config["To"]["type_config"]["options"] == jobs_options
+
+
+def test_optional_add_fields_sit_in_a_collapsed_expander(db_path: Path) -> None:
+    at = run_app()
+    always =[w.key for w in at.sidebar.text_input if w.key in ("new_company", "new_title", "new_url")]
+    assert always == ["new_company", "new_title", "new_url"]
+    expander = next(e for e in at.sidebar.expander if e.label == "More details")
+    assert not expander.proto.expanded
+    inside = {w.key for kind in ("text_input", "text_area", "number_input", "selectbox") for w in getattr(expander, kind)}
+    assert inside == {
+        "new_location", "new_work_arrangement", "new_salary_min", "new_salary_max",
+        "new_source", "new_contact_name", "new_contact_email", "new_description", "new_notes",
+    }
+    assert not inside & set(always)  # the three key fields stay visible
+
+
+def test_config_hides_developer_toolbar() -> None:
+    config_file = Path(APP).parents[1] / ".streamlit" / "config.toml"
+    config = tomllib.loads(config_file.read_text())
+    assert config["client"]["toolbarMode"] == "viewer"
