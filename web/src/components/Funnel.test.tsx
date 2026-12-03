@@ -23,7 +23,7 @@ describe("Funnel", () => {
     expect(container.querySelector(".funnel__bar")?.getAttribute("aria-hidden")).toBe("true");
     const items = screen.getAllByRole("listitem").map((li) => li.textContent);
     expect(items).toEqual([
-      "Found4", "Tailored2", "Approved0", "Applied3", "Interview3", "Offer1", "Rejected1", "Passed0",
+      "Found4", "Tailored2", "Approved0", "Applied3", "Interview3", "Offer1", "Rejected1", "Skipped0",
     ]);
   });
 

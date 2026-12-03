@@ -14,7 +14,7 @@ export const STATUS_LABEL: Record<Status, string> = {
   interview: "Interview",
   offer: "Offer",
   rejected: "Rejected",
-  passed: "Passed",
+  passed: "Skipped", // label only: the stored value, API, CSS and tokens keep "passed"
 };
 
 export const STATUS_ORDER = Object.keys(STATUS_LABEL) as Status[];

@@ -48,7 +48,7 @@ Chosen to differ in lightness as well as hue. Always pair with the label.
 | Interview | `#FB923C` |
 | Offer | `#C8F25A` |
 | Rejected | `#F87171` |
-| Passed | `#64748B` |
+| Skipped (stored as `passed`) | `#64748B` |
 
 Define this mapping once in the front end and reuse it everywhere: board column headers, card dots, funnel bar, legend, detail panel chip, move buttons, and history timeline.
 
@@ -84,7 +84,7 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 2. **Hero**: kicker "Job search", headline "{n} roles in motion", one summary sentence. On the right, three stat tiles: Applied, Interviews, Offers.
 3. **Funnel**: one horizontal bar, one segment per status with a nonzero count, widths proportional to counts, 4px gaps. Legend below: dot, label, count for all eight statuses.
 4. **Board and detail panel**, side by side:
-   - Board (flexible, min 640px): six columns (Found, Tailored, Approved, Applied, Interview, Offer), each min 150px, scrolling horizontally if needed. Below it, a "Closed" row for Rejected and Passed jobs.
+   - Board (flexible, min 640px): six columns (Found, Tailored, Approved, Applied, Interview, Offer), each min 150px, scrolling horizontally if needed. Below it, a "Closed" row for Rejected and Skipped jobs.
    - Detail panel (340 to 400px). On narrow screens it moves below the board.
 
 ## Components
@@ -106,7 +106,7 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 ## Behavior
 
 - **Select:** clicking a card (or Closed item) selects it: accent border, detail panel fills. Selection persists across moves.
-- **Next moves:** the list comes from the API, which applies `ALLOWED_TRANSITIONS`. A terminal status (Rejected, Offer, Passed) shows "This is a final status. Use Undo to correct a mistake." instead of buttons.
+- **Next moves:** the list comes from the API, which applies `ALLOWED_TRANSITIONS`. A terminal status (Rejected, Offer, Skipped) shows "This is a final status. Use Undo to correct a mistake." instead of buttons.
 - **Move:** moves the card to the new column, appends a history entry, and refreshes counts, funnel, headline, and summary.
 - **Undo:** calls the backend's undo, which deletes the newest history entry and restores the previous status. Never offered on a job with no history beyond creation.
 - **Search:** filters board cards by company or title, case-insensitive, as you type. Column counts reflect the filtered set; headline and funnel stay global.
