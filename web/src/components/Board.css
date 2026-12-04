@@ -1,20 +1,36 @@
 .board {
+  container: board / inline-size; /* columns reflow by the board's own width, not the window's */
   display: flex;
   flex-direction: column;
   gap: 24px;
   min-width: 0;
 }
 
+/* n columns need n × 150px + (n − 1) × 12px: 2 → 312, 3 → 474, 6 → 960. The @container
+   thresholds below must match; styles/board-layout.test.ts checks them. Horizontal
+   scrolling is a last resort for a board narrower than 312px. */
 .board__columns {
   display: grid;
-  grid-auto-columns: minmax(150px, 1fr);
-  grid-auto-flow: column;
-  gap: 12px;
-  overflow-x: auto; /* scrolls inside its container on narrow screens */
+  grid-template-columns: repeat(2, minmax(150px, 1fr));
+  column-gap: 12px;
+  row-gap: 24px; /* between rows of columns, when they wrap */
+  overflow-x: auto;
   /* Room for the 4px focus ring, which overflow would otherwise clip; the negative
      margin keeps the columns where they were. */
   margin: -4px -4px 0;
   padding: 4px;
+}
+
+@container board (min-width: 474px) {
+  .board__columns {
+    grid-template-columns: repeat(3, minmax(150px, 1fr));
+  }
+}
+
+@container board (min-width: 960px) {
+  .board__columns {
+    grid-template-columns: repeat(6, minmax(150px, 1fr));
+  }
 }
 
 .column {

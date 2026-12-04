@@ -12,6 +12,9 @@ the design is in `docs/DESIGN.md`.
 - **Timeline dots alignment.** Check that the history timeline's dots line up with
   the status text next to them.
 - **Logo mark.** The bar-chart icon doesn't quite fit; try descending horizontal bars.
+- **Card meta wraps at six columns.** At ~153px wide, salary ranges wrap mid-range
+  ('$50K–' / '$60K') and long company names are cut. Consider putting the age on its
+  own line or a shorter salary format on cards.
 
 ## Deferred from stage 5
 

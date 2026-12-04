@@ -21,7 +21,9 @@
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+  /* Panel 340–360px: at the 1,440px page cap the board gets 1,440 − 80 − 24 − 360 = 976px,
+     enough for six columns in one row (960px). Checked in styles/board-layout.test.ts. */
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 360px);
   align-items: start;
   gap: 24px;
 }
@@ -31,7 +33,9 @@
   top: 24px;
 }
 
-/* Below this width the board (min 640px) and the panel can't sit side by side. */
+/* Below this width the panel moves under the board. Down to here, the board beside the
+   panel is at least 1,101 − 80 − 24 − 360 − 15 (scrollbar) = 622px, enough for three
+   columns (474px); Board.css reflows the columns by the board's own width. */
 @media (max-width: 1100px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
