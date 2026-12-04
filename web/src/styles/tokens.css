@@ -14,6 +14,7 @@
   --accent: #c8f25a;
   --on-accent: #0c0e12;
   --selected-bg: #222922; /* 8% accent over surface: the selected card's tint */
+  --danger: #f87171; /* error text and borders; Rejected's shade, but its own meaning */
   --focus-ring: #edeff3; /* keyboard focus; never the accent, so it can't look like selection */
   --demo-text: #f2c46b;
   --demo-bg: #2a2212;

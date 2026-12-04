@@ -19,6 +19,12 @@ export const STATUS_LABEL: Record<Status, string> = {
 
 export const STATUS_ORDER = Object.keys(STATUS_LABEL) as Status[];
 
+/** Text on the button that moves a job to each status (DESIGN.md: "Move to {Status}"). */
+export const MOVE_LABEL: Record<Status, string> = {
+  ...(Object.fromEntries(STATUS_ORDER.map((s) => [s, `Move to ${STATUS_LABEL[s]}`])) as Record<Status, string>),
+  passed: "Skip this role", // a verb, never "Pass"
+};
+
 /** The board's six columns, left to right (DESIGN.md "Layout"). */
 export const BOARD_STATUSES: readonly Status[] = [
   "found", "tailored", "approved", "applied", "interview", "offer",

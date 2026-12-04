@@ -1,7 +1,7 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiError, type JobDetail } from "../api/client";
+import { ApiError, type ApiClient, type JobDetail } from "../api/client";
 import { change, detailFor, makeJob } from "../test/fixtures";
 import { DetailPanel, Timeline } from "./DetailPanel";
 
@@ -17,6 +17,13 @@ function deferred<T>() {
   const promise = new Promise<T>((res, rej) => ((resolve = res), (reject = rej)));
   return { promise, resolve, reject };
 }
+
+/** The panel's client: getJob as given; moveJob and undoJob unused unless a test sets them. */
+const panelClient = (
+  getJob: ApiClient["getJob"],
+  more: Partial<Pick<ApiClient, "moveJob" | "undoJob">> = {},
+) => ({ getJob, moveJob: vi.fn(), undoJob: vi.fn(), ...more });
+const noop = () => {};
 
 const statuses = () => [...document.querySelectorAll(".timeline__status")].map((el) => el.textContent);
 const company = () => screen.getByRole("heading", { level: 2 }).textContent;
@@ -44,13 +51,13 @@ describe("DetailPanel", () => {
   const job = makeJob({ id: 7, company: "Northwind Labs", status: "approved", work_arrangement: "hybrid", location: "Lisbon" });
 
   it("asks you to pick a job when nothing is selected", () => {
-    render(<DetailPanel client={{ getJob: vi.fn() }} jobId={null} refreshKey={0} />);
+    render(<DetailPanel client={panelClient(vi.fn())} jobId={null} refreshKey={0} onChanged={noop} />);
     expect(screen.getByText("Select a role to see its history and what you can do next.")).toBeTruthy();
   });
 
   it("shows a loading state, then the job", async () => {
     const pending = deferred<JobDetail>();
-    render(<DetailPanel client={{ getJob: () => pending.promise }} jobId={7} refreshKey={0} />);
+    render(<DetailPanel client={panelClient(() => pending.promise)} jobId={7} refreshKey={0} onChanged={noop} />);
     expect(screen.getByRole("status").textContent).toBe("Loading job details…");
     expect(screen.getByLabelText("Job details").getAttribute("aria-busy")).toBe("true");
     pending.resolve(detailFor(job, [...HISTORY]));
@@ -64,7 +71,7 @@ describe("DetailPanel", () => {
       .fn()
       .mockRejectedValueOnce(new ApiError(503, "database_busy", "The database is busy."))
       .mockResolvedValueOnce(detailFor(job));
-    render(<DetailPanel client={{ getJob }} jobId={7} refreshKey={0} />);
+    render(<DetailPanel client={panelClient(getJob)} jobId={7} refreshKey={0} onChanged={noop} />);
     expect((await screen.findByRole("alert")).textContent).toContain("The database is busy.");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect((await screen.findByRole("heading", { level: 2 })).textContent).toBe("Northwind Labs");
@@ -74,9 +81,9 @@ describe("DetailPanel", () => {
   it("ignores a late response for a job that is no longer selected", async () => {
     const first = deferred<JobDetail>();
     const second = deferred<JobDetail>();
-    const getJob = vi.fn((id: number) => (id === 1 ? first.promise : second.promise));
-    const { rerender } = render(<DetailPanel client={{ getJob }} jobId={1} refreshKey={0} />);
-    rerender(<DetailPanel client={{ getJob }} jobId={2} refreshKey={0} />);
+    const client = panelClient(vi.fn((id: number) => (id === 1 ? first.promise : second.promise)));
+    const { rerender } = render(<DetailPanel client={client} jobId={1} refreshKey={0} onChanged={noop} />);
+    rerender(<DetailPanel client={client} jobId={2} refreshKey={0} onChanged={noop} />);
     await act(async () => {
       second.resolve(detailFor(makeJob({ id: 2, company: "Bluefin Studio" })));
       await second.promise;
@@ -92,11 +99,11 @@ describe("DetailPanel", () => {
 
   it("reloads the same job on refresh without flashing the loading state", async () => {
     const later = deferred<JobDetail>();
-    const getJob = vi.fn().mockResolvedValueOnce(detailFor(job)).mockReturnValueOnce(later.promise);
-    const { rerender } = render(<DetailPanel client={{ getJob }} jobId={7} refreshKey={0} />);
+    const client = panelClient(vi.fn().mockResolvedValueOnce(detailFor(job)).mockReturnValueOnce(later.promise));
+    const { rerender } = render(<DetailPanel client={client} jobId={7} refreshKey={0} onChanged={noop} />);
     await screen.findByRole("heading", { level: 2 });
-    rerender(<DetailPanel client={{ getJob }} jobId={7} refreshKey={1} />);
-    expect(screen.queryByRole("status")).toBeNull(); // still showing the job
+    rerender(<DetailPanel client={client} jobId={7} refreshKey={1} onChanged={noop} />);
+    expect(screen.queryByText("Loading job details…")).toBeNull(); // still showing the job
     later.resolve(detailFor(job, [...HISTORY]));
     expect(await screen.findByText("Rewrote the summary")).toBeTruthy();
   });
@@ -107,20 +114,49 @@ describe("DetailPanel", () => {
       .mockResolvedValueOnce(detailFor(job, [...HISTORY]))
       .mockRejectedValueOnce(new ApiError(503, "database_busy", "The database is busy."))
       .mockResolvedValueOnce(detailFor(job, [...HISTORY]));
-    const { rerender } = render(<DetailPanel client={{ getJob }} jobId={7} refreshKey={0} />);
+    const client = panelClient(getJob);
+    const { rerender } = render(<DetailPanel client={client} jobId={7} refreshKey={0} onChanged={noop} />);
     await screen.findByRole("heading", { level: 2 });
 
-    rerender(<DetailPanel client={{ getJob }} jobId={7} refreshKey={1} />);
+    rerender(<DetailPanel client={client} jobId={7} refreshKey={1} onChanged={noop} />);
     expect((await screen.findByRole("alert")).textContent).toContain("Couldn't refresh this job: The database is busy.");
     expect(company()).toBe("Northwind Labs"); // still the job, not the error screen
     expect(screen.getByText("Rewrote the summary")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 
-    rerender(<DetailPanel client={{ getJob }} jobId={7} refreshKey={2} />); // the next refresh works
+    rerender(<DetailPanel client={client} jobId={7} refreshKey={2} onChanged={noop} />); // the next refresh works
     await act(async () => {
       await getJob.mock.results[2]!.value;
     });
     expect(screen.queryByRole("alert")).toBeNull();
     expect(company()).toBe("Northwind Labs");
+  });
+
+  it("a failed refresh after a move still unlocks the buttons", async () => {
+    const withMoves: JobDetail = {
+      ...detailFor(job, [...HISTORY]),
+      next_statuses: ["applied", "rejected"],
+      undoable: HISTORY[2]!,
+    };
+    const getJob = vi
+      .fn()
+      .mockResolvedValueOnce(withMoves)
+      .mockRejectedValueOnce(new ApiError(503, "database_busy", "The database is busy."));
+    const moveJob = vi.fn().mockResolvedValue({ ...job, status: "applied" });
+    const client = panelClient(getJob, { moveJob });
+    const onChanged = vi.fn();
+    const { rerender } = render(<DetailPanel client={client} jobId={7} refreshKey={0} onChanged={onChanged} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Move to Applied" }));
+    await screen.findByText("Moved to Applied.");
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Move to Rejected" })).toHaveProperty("disabled", true);
+
+    // What App does when onChanged is called: bump the refresh key. This refresh fails.
+    rerender(<DetailPanel client={client} jobId={7} refreshKey={1} onChanged={onChanged} />);
+    expect((await screen.findByRole("alert")).textContent).toContain("Couldn't refresh this job");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Move to Rejected" })).toHaveProperty("disabled", false),
+    );
   });
 });

@@ -25,6 +25,10 @@
   color: var(--text-secondary);
 }
 
+.panel__error {
+  color: var(--danger);
+}
+
 /* A quiet refresh failed; the last loaded job is still shown below. */
 .panel__notice {
   margin: 0;

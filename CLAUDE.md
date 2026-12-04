@@ -25,10 +25,11 @@ Note: `scripts/seed_demo.py` deleting and rebuilding `data/demo.db` (only that f
 
 ## Project status
 - Done: stages 1a–1c (FastAPI, local-only security, serving `web/dist`), stage 2
-  (`web/` scaffold, generated API types, typed client), stage 3 (header, hero, funnel)
-  and stage 4 (board, Closed row, job cards, read-only detail panel with history).
-- Next: stage 5, next moves with an optional note, Undo, and refreshing after each change.
-  The design spec is `docs/DESIGN.md`.
+  (`web/` scaffold, generated API types, typed client), stage 3 (header, hero, funnel),
+  stage 4 (board, Closed row, job cards, read-only detail panel with history) and stage 5
+  (next moves with an optional note, Undo, refreshing after each change).
+- Next: stage 6, the Add job form, search, and stat tiles that filter the board.
+  The design spec is `docs/DESIGN.md`; small follow-ups are in `docs/BACKLOG.md`.
 - Status colors: only in `web/src/styles/status.css` (via `data-status`); labels only in
   `web/src/status.ts`. `npm test` checks contrast against `tokens.css`.
 - The Vite config must set `build.assetsInlineLimit: 0`: the CSP blocks inlined `data:` URLs.

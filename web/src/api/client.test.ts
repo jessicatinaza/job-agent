@@ -55,6 +55,26 @@ describe("API client", () => {
     expect(headersOf(fetch.mock.calls[0]![1]!)).not.toHaveProperty(TOKEN_HEADER);
   });
 
+  it("moves a job with a POST carrying the token and {status, note}", async () => {
+    const fetch = fakeFetch(() => json(200, { id: 7 }));
+    await createClient(fetch).moveJob(7, "applied", "resume v2");
+    const [path, init] = fetch.mock.calls.find(([p]) => String(p) !== "/api/session")!;
+    expect(String(path)).toBe("/api/jobs/7/status");
+    expect(init!.method).toBe("POST");
+    expect(headersOf(init!)[TOKEN_HEADER]).toBe(SESSION.token);
+    expect(JSON.parse(String(init!.body))).toEqual({ status: "applied", note: "resume v2" });
+  });
+
+  it("undoes with a POST carrying the token and no body", async () => {
+    const fetch = fakeFetch(() => json(200, { id: 7 }));
+    await createClient(fetch).undoJob(7);
+    const [path, init] = fetch.mock.calls.find(([p]) => String(p) !== "/api/session")!;
+    expect(String(path)).toBe("/api/jobs/7/undo");
+    expect(init!.method).toBe("POST");
+    expect(headersOf(init!)[TOKEN_HEADER]).toBe(SESSION.token);
+    expect(init!.body).toBeUndefined();
+  });
+
   it("never puts the token in a URL", async () => {
     const fetch = fakeFetch(() => json(200, {}));
     await createClient(fetch).post("/api/jobs/1/undo");

@@ -9,21 +9,16 @@ the design is in `docs/DESIGN.md`.
 - **Funnel legend repeats the column headers.** The legend under the funnel bar shows
   the same labels and counts as the board's column headers. Try a quieter legend first
   (smaller, muted text), then compare it against dropping the legend.
-- **Detail panel error has no error styling.** `.panel__error` (shown when a job's
-  details can't load) looks like ordinary text. Add an error color or an icon, and
-  check its contrast in `contrast.test.ts`.
 - **Timeline dots alignment.** Check that the history timeline's dots line up with
   the status text next to them.
 - **Logo mark.** The bar-chart icon doesn't quite fit; try descending horizontal bars.
 
-## Stage 5 (next moves, Undo)
+## Deferred from stage 5
 
 - **Card age.** Consider showing days in the current stage on cards instead of days
-  since the job was added (`created_at`).
-- **"Skip", not "Pass".** The button that moves a job to the `passed` status should be
-  labelled "Skip".
-- **Labels in server messages.** If the UI shows a server message that quotes a status,
-  show the label ("Skipped"), not the stored value ("passed").
+  since the job was added (`created_at`). Needs a status-changed timestamp from the
+  API for each job in `GET /api/jobs` (for example, the newest history entry's
+  `changed_at`); `updated_at` isn't it, because other edits change it too.
 
 ## Stage 6 (add job, search, filters)
 

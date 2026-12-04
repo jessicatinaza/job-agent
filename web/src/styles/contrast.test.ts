@@ -25,7 +25,7 @@ const STATUSES = ["found", "tailored", "approved", "applied", "interview", "offe
 
 describe("contrast (DESIGN.md: text 4.5:1; WCAG 1.4.11: graphics 3:1)", () => {
   it("parses the tokens it checks", () => {
-    for (const name of [...SURFACES, ...TEXT, "accent", "on-accent", "demo-text", "demo-bg", "focus-ring"]) {
+    for (const name of [...SURFACES, ...TEXT, "accent", "on-accent", "demo-text", "demo-bg", "focus-ring", "danger"]) {
       expect(tokens[name], name).toMatch(/^#[0-9a-f]{6}$/);
     }
   });
@@ -40,6 +40,10 @@ describe("contrast (DESIGN.md: text 4.5:1; WCAG 1.4.11: graphics 3:1)", () => {
 
   it.each(["bg", "surface", "selected-bg"])("focus-ring on %s is at least 3:1", (bg) => {
     expect(contrast(tokens["focus-ring"]!, tokens[bg]!)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(["surface", "surface-inset"])("danger on %s is at least 4.5:1", (bg) => {
+    expect(contrast(tokens.danger!, tokens[bg]!)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("focus-ring is not the accent (lime means selected)", () => {

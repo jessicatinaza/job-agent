@@ -15,7 +15,7 @@ type Load =
   | { state: "error"; message: string }
   | { state: "ready"; data: Data; refreshError: string | null };
 
-type Client = Pick<ApiClient, "getSession" | "getSummary" | "getJobs" | "getJob">;
+type Client = Pick<ApiClient, "getSession" | "getSummary" | "getJobs" | "getJob" | "moveJob" | "undoJob">;
 
 export function App({ client = api }: { client?: Client }) {
   const [load, setLoad] = useState<Load>({ state: "loading" });
@@ -81,7 +81,7 @@ export function App({ client = api }: { client?: Client }) {
                 selectedId={selectedId}
                 onSelect={setSelectedId}
               />
-              <DetailPanel client={client} jobId={selectedId} refreshKey={version} />
+              <DetailPanel client={client} jobId={selectedId} refreshKey={version} onChanged={refresh} />
             </div>
           </>
         )}

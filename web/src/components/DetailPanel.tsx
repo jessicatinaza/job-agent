@@ -3,22 +3,28 @@ import { useEffect, useState } from "react";
 import { errorMessage, type ApiClient, type JobDetail, type StatusChange } from "../api/client";
 import { detailMeta, formatDate } from "../format";
 import { STATUS_LABEL } from "../status";
+import { NextMoves } from "./NextMoves";
 import { StatusDot } from "./StatusDot";
 import "./DetailPanel.css";
+
+// `loads` counts finished loads of this job, success or failure. NextMoves waits for it
+// to change after an action, so its buttons unlock even when the refresh fails.
+type Ready = { state: "ready"; id: number; detail: JobDetail; refreshError: string | null; loads: number };
 
 type Load =
   | { state: "idle" }
   | { state: "loading"; id: number }
   | { state: "error"; id: number; message: string }
-  | { state: "ready"; id: number; detail: JobDetail; refreshError: string | null };
+  | Ready;
 
 type Props = {
-  client: Pick<ApiClient, "getJob">;
+  client: Pick<ApiClient, "getJob" | "moveJob" | "undoJob">;
   jobId: number | null;
   refreshKey: number; // changes when the board refreshes: reload the same job quietly
+  onChanged: () => void; // a move or undo succeeded (or needs a reload): refresh everything
 };
 
-export function DetailPanel({ client, jobId, refreshKey }: Props) {
+export function DetailPanel({ client, jobId, refreshKey, onChanged }: Props) {
   const [load, setLoad] = useState<Load>({ state: "idle" });
   const [attempt, setAttempt] = useState(0); // "Try again"
 
@@ -28,16 +34,24 @@ export function DetailPanel({ client, jobId, refreshKey }: Props) {
       return;
     }
     let current = true; // a late response for a previous selection is ignored
-    const showingThisJob = (prev: Load) => prev.state === "ready" && prev.id === jobId;
+    const showingThisJob = (prev: Load): prev is Ready => prev.state === "ready" && prev.id === jobId;
     // Same job reloading (refresh): keep showing it; a different job: show loading.
     setLoad((prev) => (showingThisJob(prev) ? prev : { state: "loading", id: jobId }));
     client.getJob(jobId).then(
-      (detail) => current && setLoad({ state: "ready", id: jobId, detail, refreshError: null }),
+      (detail) =>
+        current &&
+        setLoad((prev) => ({
+          state: "ready",
+          id: jobId,
+          detail,
+          refreshError: null,
+          loads: showingThisJob(prev) ? prev.loads + 1 : 1,
+        })),
       (error: unknown) =>
         current &&
         setLoad((prev) =>
-          prev.state === "ready" && prev.id === jobId // a quiet refresh failed: keep the job on screen
-            ? { ...prev, refreshError: errorMessage(error) }
+          showingThisJob(prev) // a quiet refresh failed: keep the job on screen
+            ? { ...prev, refreshError: errorMessage(error), loads: prev.loads + 1 }
             : { state: "error", id: jobId, message: errorMessage(error) },
         ),
     );
@@ -95,7 +109,8 @@ export function DetailPanel({ client, jobId, refreshKey }: Props) {
         <p className="panel__title">{job.title}</p>
       </div>
       {meta && <p className="panel__meta">{meta}</p>}
-      {/* Stage 5 adds "Next moves" and Undo here; the Resume section comes later. */}
+      {/* Keyed by job: switching jobs resets the note and messages. */}
+      <NextMoves key={job.id} client={client} detail={load.detail} loads={load.loads} onChanged={onChanged} />
       <section className="panel__section" aria-labelledby="history-heading">
         <h3 id="history-heading" className="section-label">
           History
