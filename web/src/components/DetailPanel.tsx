@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { errorMessage, type ApiClient, type JobDetail, type StatusChange } from "../api/client";
 import { detailMeta, formatDate } from "../format";
@@ -22,11 +22,17 @@ type Props = {
   jobId: number | null;
   refreshKey: number; // changes when the board refreshes: reload the same job quietly
   onChanged: () => void; // a move or undo succeeded (or needs a reload): refresh everything
+  // Focus this job's company heading once it has loaded (after an add, or "Show the saved
+  // role"), then call onFocusHandled so the parent clears the request: single use, so a
+  // later remount or refresh never steals focus.
+  focusHeadingId?: number | null;
+  onFocusHandled?: () => void;
 };
 
-export function DetailPanel({ client, jobId, refreshKey, onChanged }: Props) {
+export function DetailPanel({ client, jobId, refreshKey, onChanged, focusHeadingId = null, onFocusHandled }: Props) {
   const [load, setLoad] = useState<Load>({ state: "idle" });
   const [attempt, setAttempt] = useState(0); // "Try again"
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     if (jobId === null) {
@@ -59,6 +65,13 @@ export function DetailPanel({ client, jobId, refreshKey, onChanged }: Props) {
       current = false;
     };
   }, [client, jobId, refreshKey, attempt]);
+
+  useEffect(() => {
+    if (focusHeadingId !== null && load.state === "ready" && load.id === focusHeadingId) {
+      headingRef.current?.focus();
+      onFocusHandled?.();
+    }
+  }, [focusHeadingId, load, onFocusHandled]);
 
   if (load.state === "idle") {
     return (
@@ -103,7 +116,7 @@ export function DetailPanel({ client, jobId, refreshKey, onChanged }: Props) {
         {STATUS_LABEL[job.status]}
       </span>
       <div>
-        <h2 id="panel-company" className="panel__company">
+        <h2 id="panel-company" ref={headingRef} tabIndex={-1} className="panel__company">
           {job.company}
         </h2>
         <p className="panel__title">{job.title}</p>

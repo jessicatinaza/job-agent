@@ -23,10 +23,12 @@ the design is in `docs/DESIGN.md`.
   API for each job in `GET /api/jobs` (for example, the newest history entry's
   `changed_at`); `updated_at` isn't it, because other edits change it too.
 
-## Stage 6 (add job, search, filters)
+## Before stage 7
 
-- **Duplicate URL.** When adding a job returns `duplicate_url`, show a message with a
-  button that selects the existing job, using the error's `existing_job_id`.
+- **Server-side URL check.** The API and repository accept any text as a posting URL
+  (the Streamlit form could store a `javascript:` URL too). Add an http/https check in
+  the repository, as its own small Python commit with tests, before stage 7 shows links.
+  Rendering will still check the scheme.
 
 ## Stage 7, or whenever the posting URL is shown
 

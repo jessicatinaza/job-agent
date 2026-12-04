@@ -16,7 +16,7 @@ export function salaryText(low: number | null, high: number | null): string | nu
   return null;
 }
 
-const ARRANGEMENT_LABEL: Record<WorkArrangement, string> = {
+export const ARRANGEMENT_LABEL: Record<WorkArrangement, string> = {
   remote: "Remote",
   hybrid: "Hybrid",
   onsite: "Onsite",

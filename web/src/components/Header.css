@@ -14,6 +14,10 @@
   gap: 12px;
 }
 
+.header__add {
+  margin-left: auto;
+}
+
 .header__name {
   font-family: var(--font-display);
   font-size: 20px;

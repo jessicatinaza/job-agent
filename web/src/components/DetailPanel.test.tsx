@@ -159,4 +159,38 @@ describe("DetailPanel", () => {
       expect(screen.getByRole("button", { name: "Move to Rejected" })).toHaveProperty("disabled", false),
     );
   });
+
+  it("focuses the company heading when asked, and reports it handled", async () => {
+    const onFocusHandled = vi.fn();
+    render(
+      <DetailPanel
+        client={panelClient(vi.fn().mockResolvedValue(detailFor(job)))}
+        jobId={7}
+        refreshKey={0}
+        onChanged={noop}
+        focusHeadingId={7}
+        onFocusHandled={onFocusHandled}
+      />,
+    );
+    const heading = await screen.findByRole("heading", { level: 2, name: "Northwind Labs" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(onFocusHandled).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't focus a heading for a different job", async () => {
+    const onFocusHandled = vi.fn();
+    render(
+      <DetailPanel
+        client={panelClient(vi.fn().mockResolvedValue(detailFor(job)))}
+        jobId={7}
+        refreshKey={0}
+        onChanged={noop}
+        focusHeadingId={8}
+        onFocusHandled={onFocusHandled}
+      />,
+    );
+    const heading = await screen.findByRole("heading", { level: 2, name: "Northwind Labs" });
+    expect(document.activeElement).not.toBe(heading);
+    expect(onFocusHandled).not.toHaveBeenCalled();
+  });
 });

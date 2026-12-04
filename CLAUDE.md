@@ -26,9 +26,10 @@ Note: `scripts/seed_demo.py` deleting and rebuilding `data/demo.db` (only that f
 ## Project status
 - Done: stages 1a–1c (FastAPI, local-only security, serving `web/dist`), stage 2
   (`web/` scaffold, generated API types, typed client), stage 3 (header, hero, funnel),
-  stage 4 (board, Closed row, job cards, read-only detail panel with history) and stage 5
-  (next moves with an optional note, Undo, refreshing after each change).
-- Next: stage 6, the Add job form, search, and stat tiles that filter the board.
+  stage 4 (board, Closed row, job cards, read-only detail panel with history), stage 5
+  (next moves with an optional note, Undo, refreshing after each change) and stage 6a
+  (the Add job form, with duplicate-URL handling).
+- Next: stage 6b, search, stat tiles that filter the board, and "3 of 9" column counts.
   The design spec is `docs/DESIGN.md`; small follow-ups are in `docs/BACKLOG.md`.
 - Status colors: only in `web/src/styles/status.css` (via `data-status`); labels only in
   `web/src/status.ts`. `npm test` checks contrast against `tokens.css`.

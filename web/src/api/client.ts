@@ -18,6 +18,7 @@ export type JobDetail = Schemas["JobDetail"];
 export type StatusChange = Schemas["StatusChangeOut"];
 export type WorkArrangement = Schemas["WorkArrangement"];
 export type StatusUpdate = Schemas["StatusUpdate"];
+export type JobCreate = Schemas["JobCreate"];
 
 export const TOKEN_HEADER = "X-Job-Agent-Token";
 const SAFE_METHODS = new Set(["GET", "HEAD"]);
@@ -108,6 +109,7 @@ export function createClient(fetchImpl: typeof fetch = (...args) => fetch(...arg
     moveJob: (id: number, status: Status, note: string | null) =>
       send<Job>("POST", `/api/jobs/${id}/status`, { status, note } satisfies StatusUpdate),
     undoJob: (id: number) => send<Job>("POST", `/api/jobs/${id}/undo`),
+    addJob: (fields: JobCreate) => send<Job>("POST", "/api/jobs", fields),
     get: <T>(path: string) => send<T>("GET", path),
     post: <T>(path: string, body?: unknown) => send<T>("POST", path, body),
   };

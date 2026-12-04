@@ -112,7 +112,7 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 - **Move:** moves the card to the new column, appends a history entry, and refreshes counts, funnel, headline, and summary.
 - **Undo:** calls the backend's undo, which deletes the newest history entry and restores the previous status. Never offered on a job with no history beyond creation.
 - **Search:** filters board cards by company or title, case-insensitive, as you type. Column counts reflect the filtered set; headline and funnel stay global.
-- **Add job:** opens a form (fields from the existing Add job form: company and title required; URL, location, work arrangement, salary range, source, contact name and email optional, with the optional ones collapsed under "More details"). A created job appears in Found and becomes selected. Show backend errors (duplicate URL, invalid data) inline, never as a stack trace.
+- **Add job:** opens a form in the detail panel's place: company and title required and the posting URL always visible; location, work arrangement, salary range, notes, source, contact name and email, and description optional, collapsed under "More details". A created job appears in Found, becomes selected, and its heading takes focus. Errors are shown inline in plain words, never as server text or a stack trace; a duplicate URL offers "Show the saved role".
 - **Errors:** every failed request shows a readable message near the action that caused it, and leaves the UI in its previous state.
 
 ## Derived numbers (must match the backend)

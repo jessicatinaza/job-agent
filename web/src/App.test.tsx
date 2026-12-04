@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, type Job, type Session, type Status, type Summary } from "./api/client";
+import { ApiError, type Job, type JobCreate, type Session, type Status, type Summary } from "./api/client";
 import { App } from "./App";
 import { counts, detailFor, makeJob } from "./test/fixtures";
 
@@ -26,7 +26,50 @@ function fakeClient({ demo = false, summary = Promise.resolve(SUMMARY), jobs = (
     moveJob: vi.fn((_id: number, _status: Status, _note: string | null): Promise<Job> =>
       Promise.reject(new Error("moveJob not expected in this test"))),
     undoJob: vi.fn((_id: number): Promise<Job> => Promise.reject(new Error("undoJob not expected in this test"))),
+    addJob: vi.fn((_fields: JobCreate): Promise<Job> => Promise.reject(new Error("addJob not expected in this test"))),
   };
+}
+
+const NEW_ID = 3; // the id the fake server gives an added job
+
+/** A fake server with a mutable job list: jobs, details and current counts follow it,
+ *  and addJob puts the new job first in Found. */
+function fakeServer() {
+  let jobs = [...JOBS];
+  const client = fakeClient({ jobs: () => Promise.resolve(jobs) });
+  client.getSummary.mockImplementation(() => {
+    const current = counts();
+    for (const job of jobs) current[job.status] += 1;
+    return Promise.resolve({ ...SUMMARY, current });
+  });
+  client.getJob.mockImplementation((id: number) => Promise.resolve(detailFor(jobs.find((j) => j.id === id)!)));
+  client.addJob.mockImplementation((fields: JobCreate) => {
+    const job = makeJob({ ...fields, id: NEW_ID, status: "found" });
+    jobs = [job, ...jobs];
+    return Promise.resolve(job);
+  });
+  return { client };
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((res) => (resolve = res));
+  return { promise, resolve };
+}
+
+/** The Add job button once it's enabled: it renders disabled while the pipeline loads. */
+async function addJobButton() {
+  const button = await screen.findByRole<HTMLButtonElement>("button", { name: "Add job" });
+  await waitFor(() => expect(button).toHaveProperty("disabled", false));
+  return button;
+}
+
+/** Opens the form, fills company and title, and saves. */
+async function addRole(company: string, title: string) {
+  fireEvent.click(await addJobButton());
+  fireEvent.change(screen.getByLabelText(/^Company/), { target: { value: company } });
+  fireEvent.change(screen.getByLabelText(/^Job title/), { target: { value: title } });
+  fireEvent.click(screen.getByRole("button", { name: "Save role" }));
 }
 
 function showTab() {
@@ -144,6 +187,135 @@ describe("App", () => {
     showTab();
     expect((await screen.findByRole("alert")).textContent).toContain("Couldn't refresh: Busy.");
     expect(screen.getByRole("button", { name: /Northwind Labs/ })).toBeTruthy();
+  });
+
+  it("adds a role: the new card is selected in Found, and focus lands on its panel heading", async () => {
+    const { client } = fakeServer();
+    render(<App client={client} />);
+    fireEvent.click(await addJobButton());
+    expect(document.activeElement).toBe(screen.getByLabelText(/^Company/));
+    fireEvent.change(screen.getByLabelText(/^Company/), { target: { value: "Acme Robotics" } });
+    fireEvent.change(screen.getByLabelText(/^Job title/), { target: { value: "Account Executive" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save role" }));
+
+    expect(await screen.findByText("Added Acme Robotics — Account Executive.")).toBeTruthy();
+    expect(client.addJob).toHaveBeenCalledWith({ company: "Acme Robotics", title: "Account Executive" });
+    const heading = await screen.findByRole("heading", { level: 2, name: "Acme Robotics" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    const found = screen.getByRole("region", { name: /^Found/ });
+    const card = await within(found).findByRole("button", { name: /Acme Robotics/ });
+    expect(card.getAttribute("aria-pressed")).toBe("true");
+    expect(within(found).getByRole("heading", { level: 3 }).textContent).toBe("Found3"); // from the reloaded summary
+  });
+
+  it("keeps the draft when a card is picked, and Cancel returns focus to Add job", async () => {
+    const { client } = fakeServer();
+    render(<App client={client} />);
+    const addButton = await addJobButton();
+    fireEvent.click(addButton);
+    fireEvent.change(screen.getByLabelText(/^Company/), { target: { value: "Half typed" } });
+    fireEvent.click(screen.getByRole("button", { name: /Northwind Labs/ }));
+    await screen.findByRole("heading", { level: 2, name: "Northwind Labs" });
+    fireEvent.click(addButton);
+    expect((screen.getByLabelText(/^Company/) as HTMLInputElement).value).toBe("Half typed");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(document.activeElement).toBe(addButton);
+    expect(await screen.findByRole("heading", { level: 2, name: "Northwind Labs" })).toBeTruthy();
+  });
+
+  it("'Show the saved role' selects the existing job and focuses it", async () => {
+    const { client } = fakeServer();
+    client.addJob.mockRejectedValue(new ApiError(409, "duplicate_url", "This URL is already saved as job #2: x", 2));
+    render(<App client={client} />);
+    fireEvent.click(await addJobButton());
+    fireEvent.change(screen.getByLabelText(/^Company/), { target: { value: "Bluefin Again" } });
+    fireEvent.change(screen.getByLabelText(/^Job title/), { target: { value: "Account Executive" } });
+    fireEvent.change(screen.getByLabelText(/^Posting URL/), { target: { value: "https://example.com/jobs/2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save role" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Show the saved role" }));
+    const heading = await screen.findByRole("heading", { level: 2, name: "Bluefin Studio" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    expect(screen.getByRole("button", { name: /Bluefin Studio/ }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("shows typed markup and script-like text as plain text, never as HTML or a link", async () => {
+    const { client } = fakeServer();
+    render(<App client={client} />);
+    await addRole("<img src=x onerror=alert(1)>", "javascript:alert(1)");
+    expect(await screen.findByRole("heading", { level: 2, name: "<img src=x onerror=alert(1)>" })).toBeTruthy();
+    expect(screen.getAllByText("javascript:alert(1)").length).toBeGreaterThan(0);
+    expect(document.querySelector("img")).toBeNull();
+    expect(document.querySelectorAll("a")).toHaveLength(0);
+  });
+
+  it("after an add, reopening and cancelling the form leaves focus on Add job", async () => {
+    const { client } = fakeServer();
+    render(<App client={client} />);
+    const addButton = await addJobButton();
+    await addRole("Acme Robotics", "Account Executive");
+    const heading = await screen.findByRole("heading", { level: 2, name: "Acme Robotics" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+
+    fireEvent.click(addButton);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await screen.findByRole("heading", { level: 2, name: "Acme Robotics" }); // the panel remounted
+    await act(async () => {}); // let the panel's effects run after its load
+    expect(document.activeElement).toBe(addButton);
+  });
+
+  it("pressing Add job while the form is open keeps what's there and where focus is", async () => {
+    const { client } = fakeServer();
+    render(<App client={client} />);
+    const addButton = await addJobButton();
+    fireEvent.click(addButton);
+    const company = screen.getByLabelText(/^Company/);
+    fireEvent.change(company, { target: { value: "Half typed" } });
+    fireEvent.click(screen.getByText("More details"));
+    fireEvent.click(addButton);
+    expect(screen.getByLabelText(/^Company/)).toBe(company); // the same element: not remounted
+    expect(document.querySelector("details")?.open).toBe(true);
+  });
+
+  it("a pending focus request after an add is dropped when another card is picked first", async () => {
+    const { client } = fakeServer();
+    const gate = deferred<void>();
+    const serve = client.getJob.getMockImplementation()!;
+    client.getJob.mockImplementation(async (id: number) => {
+      if (id === NEW_ID) await gate.promise; // the new job's details arrive late
+      return serve(id);
+    });
+    render(<App client={client} />);
+    await addRole("Acme Robotics", "Account Executive");
+    const newCard = await screen.findByRole("button", { name: /Acme Robotics/ });
+
+    const other = screen.getByRole("button", { name: /Northwind Labs/ });
+    other.focus(); // as a real click would
+    fireEvent.click(other);
+    await screen.findByRole("heading", { level: 2, name: "Northwind Labs" });
+    newCard.focus();
+    fireEvent.click(newCard);
+    gate.resolve();
+    await screen.findByRole("heading", { level: 2, name: "Acme Robotics" });
+    await act(async () => {});
+    expect(document.activeElement).toBe(newCard); // not stolen by the panel heading
+  });
+
+  it("after an add, a later refresh doesn't take focus back to the heading", async () => {
+    const { client } = fakeServer();
+    const serve = client.getJob.getMockImplementation()!;
+    client.getJob.mockImplementation(async (id: number) => ({ ...(await serve(id)), next_statuses: ["tailored", "passed"] }));
+    render(<App client={client} />);
+    await addRole("Acme Robotics", "Account Executive");
+    const heading = await screen.findByRole("heading", { level: 2, name: "Acme Robotics" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+
+    const note = await screen.findByLabelText("Note (optional)");
+    note.focus();
+    const loads = client.getJob.mock.calls.length;
+    showTab(); // the tab becomes visible again: everything refreshes, including this job's details
+    await waitFor(() => expect(client.getJob.mock.calls.length).toBeGreaterThan(loads));
+    await act(async () => {}); // let the panel's effects run after the reload
+    expect(document.activeElement).toBe(note);
   });
 
   it("shows the server's message when the first load fails", async () => {

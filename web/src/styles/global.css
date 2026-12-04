@@ -36,6 +36,41 @@ h3 {
   white-space: nowrap;
 }
 
+/* DESIGN.md "Primary button": accent background, on-accent text, 600 weight, 44px. */
+.button-primary,
+.button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--touch-target);
+  padding: 0 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.button-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.button-secondary:hover:not(:disabled) {
+  border-color: var(--border-hover);
+}
+
+.button-primary:disabled,
+.button-secondary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 /* DESIGN.md "Section label": Inter 500, 12px, uppercase, wide tracking. Also the hero kicker. */
 .section-label {
   margin: 0;

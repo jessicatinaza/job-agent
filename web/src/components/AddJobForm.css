@@ -1,0 +1,133 @@
+.add-form__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0; /* a grid or flex item may shrink below its content's width */
+}
+
+.field__label {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.field__required {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.field__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0; /* inputs have an intrinsic width (~20 characters); let them shrink to the column */
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-inset);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+textarea.field__input {
+  resize: vertical;
+}
+
+.field__input::placeholder {
+  color: var(--text-muted);
+}
+
+.field__input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.field__input:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.field__error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.add-form__details {
+  padding-top: 4px;
+  border-top: 1px solid var(--divider);
+}
+
+.add-form__details > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch-target);
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  list-style: none; /* the chevron replaces the native marker, which display: flex hides anyway */
+  cursor: pointer;
+}
+
+.add-form__details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.add-form__details > summary .icon {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.add-form__details[open] > summary .icon {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .add-form__details > summary .icon {
+    transition: transform 150ms ease;
+  }
+}
+
+.add-form__detail-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 4px;
+}
+
+.add-form__pair {
+  display: grid;
+  /* minmax(0, 1fr), not 1fr: a bare 1fr column can't shrink below its content's minimum
+     width, so an input's intrinsic width pushed Salary max past the panel's edge. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* The same box as NextMoves' inline error. */
+.add-form__alert {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-control);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.add-form__alert p {
+  margin: 0;
+}
+
+.add-form__actions {
+  display: flex;
+  gap: 12px;
+}

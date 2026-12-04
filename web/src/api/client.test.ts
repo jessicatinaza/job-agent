@@ -81,6 +81,24 @@ describe("API client", () => {
     expect(calls(fetch).some((p) => p.includes(SESSION.token))).toBe(false);
   });
 
+  it("adds a job with a POST carrying the token and the given fields", async () => {
+    const fetch = fakeFetch(() => json(201, { id: 9 }));
+    await createClient(fetch).addJob({ company: "Acme Robotics", title: "Account Executive" });
+    const [path, init] = fetch.mock.calls.find(([p]) => String(p) !== "/api/session")!;
+    expect(String(path)).toBe("/api/jobs");
+    expect(init!.method).toBe("POST");
+    expect(headersOf(init!)[TOKEN_HEADER]).toBe(SESSION.token);
+    expect(JSON.parse(String(init!.body))).toEqual({ company: "Acme Robotics", title: "Account Executive" });
+  });
+
+  it("gives ApiError a null existingJobId when the body has none", async () => {
+    const body = { error: "duplicate_url", message: "Already tracked." };
+    const error = await createClient(fakeFetch(() => json(409, body)))
+      .addJob({ company: "Acme Robotics", title: "Account Executive" })
+      .catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: "duplicate_url", existingJobId: null });
+  });
+
   it("turns an ErrorOut body into an ApiError", async () => {
     const body = { error: "duplicate_url", message: "Already tracked.", existing_job_id: 7 };
     const client = createClient(fakeFetch(() => json(409, body)));
