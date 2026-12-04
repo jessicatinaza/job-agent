@@ -39,4 +39,29 @@ describe("Header", () => {
     fireEvent.keyDown(field, { key: "Escape" });
     expect(onSearchChange).toHaveBeenLastCalledWith("");
   });
+
+  it("shows the database file name, muted, with 'Database:' for screen readers", () => {
+    render(<Header demo={false} dbName="demo.db" onAddJob={vi.fn()} search="" onSearchChange={vi.fn()} />);
+    const db = document.querySelector(".header__db")!;
+    expect(db.textContent).toBe("Database: demo.db");
+    expect(db.querySelector(".visually-hidden")!.textContent).toBe("Database: ");
+  });
+
+  it("shows no database name until the session has loaded", () => {
+    render(<Header demo={false} dbName={null} onAddJob={vi.fn()} search="" onSearchChange={vi.fn()} />);
+    expect(document.querySelector(".header__db")).toBeNull();
+  });
+
+  it("shows only the file name, never a folder path", () => {
+    for (const path of ["/home/pat/job-agent/data/jobs.db", "C:\\Users\\pat\\jobs.db"]) {
+      const { unmount } = render(<Header demo={false} dbName={path} onAddJob={vi.fn()} search="" onSearchChange={vi.fn()} />);
+      expect(document.querySelector(".header__db")!.textContent).toBe("Database: jobs.db");
+      unmount();
+    }
+  });
+
+  it("shows nothing, not 'Database: ', when a path has no file name", () => {
+    render(<Header demo={false} dbName="/data/" onAddJob={vi.fn()} search="" onSearchChange={vi.fn()} />);
+    expect(document.querySelector(".header__db")).toBeNull();
+  });
 });

@@ -13,6 +13,9 @@ const LINK_FILE = "./components/PostingLink.tsx";
 
 // Ways text could become HTML: forbidden everywhere.
 const HTML = /dangerouslySetInnerHTML|\binnerHTML\b|\bouterHTML\b|insertAdjacentHTML/;
+// An email link: forbidden everywhere, LINK_FILE included. Emails are shown as plain text.
+// Case-insensitive, because browsers accept "MAILTO:" too.
+const MAILTO = /mailto:/i;
 // Ways to make a link: forbidden outside LINK_FILE.
 const LINK = /\bhref\b|<a[\s>]/;
 // Ways to navigate from script: forbidden everywhere, LINK_FILE included (its link is a real <a>).
@@ -30,11 +33,14 @@ describe("nothing typed can become HTML, a link, or a navigation", () => {
   it("found the source files, including the link file (never passes on empty input)", () => {
     expect(paths.length).toBeGreaterThanOrEqual(15);
     expect(paths).toContain("./components/AddJobForm.tsx");
+    expect(paths).toContain("./components/JobDetails.tsx");
+    expect(paths).toContain("./components/ClampedText.tsx");
     expect(paths).toContain(LINK_FILE);
   });
 
-  it.each(paths)("%s renders no HTML and doesn't navigate from script", (path) => {
+  it.each(paths)("%s renders no HTML, makes no email link, and doesn't navigate from script", (path) => {
     expect(sources[path]).not.toMatch(HTML);
+    expect(sources[path]).not.toMatch(MAILTO);
     expect(navigates(sources[path]!)).toBe(false);
   });
 
@@ -73,4 +79,20 @@ describe("the navigation patterns (positive control)", () => {
     'job.location = "Remote"',
     'job.location.replace(/,/g, "")',
   ])("allows %j", (text) => expect(navigates(text)).toBe(false));
+});
+
+describe("the email link pattern (positive control)", () => {
+  it.each([
+    "mailto:pat@example.com",
+    "`MAILTO:${email}`",
+    'href={"mailto:" + job.contact_email}',
+    "new URL(`Mailto:${value}`)",
+  ])("catches %j", (text) => expect(text).toMatch(MAILTO));
+
+  it.each([
+    "contact_email",
+    '["contact_email", "Email", false]',
+    "pat@example.com",
+    "// Emails are shown as plain text",
+  ])("allows %j", (text) => expect(text).not.toMatch(MAILTO));
 });

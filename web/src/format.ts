@@ -37,6 +37,37 @@ export function detailMeta(job: Job): string {
   return [arrangement, location, salaryText(job.salary_min, job.salary_max)].filter(Boolean).join(" · ");
 }
 
+/** One row of the panel's Details list. Long fields (notes, description) are clamped
+ *  to a few lines with "Show more". */
+export type DetailField = {
+  key: "source" | "contact_name" | "contact_email" | "notes" | "description";
+  label: string;
+  value: string;
+  long: boolean;
+};
+
+// The Details list, in display order. Location isn't here: the meta line already shows it.
+const DETAIL_FIELDS = [
+  ["source", "Source", false],
+  ["contact_name", "Contact", false],
+  ["contact_email", "Email", false],
+  ["notes", "Notes", true],
+  ["description", "Description", true],
+] as const;
+
+/**
+ * The fields the Details list shows: only those with real text, in a fixed order.
+ * null, "" and whitespace-only all count as "not set", so the panel can never show
+ * "None", "null" or "undefined". A value that is shown comes back exactly as saved,
+ * line breaks included; trimming is only used to decide whether it's empty.
+ */
+export function detailFields(job: Job): DetailField[] {
+  return DETAIL_FIELDS.flatMap(([key, label, long]) => {
+    const value = job[key];
+    return value !== null && value.trim() !== "" ? [{ key, label, value, long }] : [];
+  });
+}
+
 /**
  * The API's timestamps: ISO 8601 in UTC, e.g. "2026-11-03T17:00:00Z" or, for changes made in
  * the app, with microseconds: "2026-12-03T01:49:17.113246Z". JavaScript only guarantees parsing

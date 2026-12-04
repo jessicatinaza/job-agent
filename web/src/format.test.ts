@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ageDays, cardMeta, detailMeta, formatDate, money, parseTimestamp, salaryText } from "./format";
+import { ageDays, cardMeta, detailFields, detailMeta, formatDate, money, parseTimestamp, salaryText } from "./format";
 import { makeJob, NOW } from "./test/fixtures";
 
 describe("money and salaryText (same cases as tests/test_dashboard.py)", () => {
@@ -35,6 +35,32 @@ describe("meta lines", () => {
   it("is empty, never 'null', when nothing is known", () => {
     expect(cardMeta(makeJob({ id: 2 }))).toBe("");
     expect(detailMeta(makeJob({ id: 2 }))).toBe("");
+  });
+});
+
+describe("detailFields (the panel's Details list)", () => {
+  it("lists the fields that have text, in a fixed order, with their labels and which are long", () => {
+    const job = makeJob({
+      id: 1, description: "About the role", notes: "Call Pat on Friday", contact_email: "pat@example.com",
+      contact_name: "Pat Rivera", source: "Referral",
+    });
+    expect(detailFields(job)).toEqual([
+      { key: "source", label: "Source", value: "Referral", long: false },
+      { key: "contact_name", label: "Contact", value: "Pat Rivera", long: false },
+      { key: "contact_email", label: "Email", value: "pat@example.com", long: false },
+      { key: "notes", label: "Notes", value: "Call Pat on Friday", long: true },
+      { key: "description", label: "Description", value: "About the role", long: true },
+    ]);
+  });
+
+  it.each([null, "", "   ", "\n\t ", "\u00a0"])("leaves out a field whose value is %j", (empty) => {
+    const job = makeJob({ id: 1, source: empty, contact_name: empty, contact_email: empty, notes: empty, description: empty });
+    expect(detailFields(job)).toEqual([]);
+  });
+
+  it("keeps a shown value exactly as saved: leading spaces, a blank line, a trailing line break", () => {
+    const notes = "  Call Pat first\n\n  then send the deck\n";
+    expect(detailFields(makeJob({ id: 1, notes }))).toEqual([{ key: "notes", label: "Notes", value: notes, long: true }]);
   });
 });
 

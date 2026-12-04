@@ -132,6 +132,37 @@ describe("App", () => {
     expect(screen.queryByText("Demo data")).toBeNull();
   });
 
+  it("shows the session's database file name in the header", async () => {
+    const { unmount } = render(<App client={fakeClient({ demo: true })} />);
+    await screen.findByRole("heading", { level: 1 });
+    expect(document.querySelector(".header__db")?.textContent).toBe("Database: demo.db");
+    unmount();
+    render(<App client={fakeClient({ demo: false })} />);
+    await screen.findByRole("heading", { level: 1 });
+    expect(document.querySelector(".header__db")?.textContent).toBe("Database: jobs.db");
+  });
+
+  it("with nothing tracked, every part of the page says so plainly", async () => {
+    const empty: Summary = { total: 0, active: 0, interview_rate: null, current: counts(), ever: counts() };
+    render(<App client={fakeClient({ summary: Promise.resolve(empty), jobs: () => Promise.resolve([]) })} />);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("0 roles in motion");
+    expect(screen.getByText("Nothing tracked yet.")).toBeTruthy();
+    expect(screen.getAllByText("Nothing here")).toHaveLength(6);
+    expect(screen.getByText("Nothing closed yet")).toBeTruthy();
+    expect(screen.queryByText("No roles yet. Use Add job to save your first one.")).not.toBeNull();
+    expect(screen.queryByText(/Select a role/)).toBeNull();
+    expect(document.body.textContent).not.toMatch(/\b(None|null|undefined|NaN)\b/);
+  });
+
+  it("a search that matches nothing, while jobs exist, keeps 'Select a role…'", async () => {
+    render(<App client={fakeServer().client} />);
+    await screen.findByRole("button", { name: /Northwind Labs/ }); // the board has loaded
+    fireEvent.change(searchbox(), { target: { value: "no such company" } });
+    expect(bar()).toBe("No roles match these filters.");
+    expect(screen.queryByText("Select a role to see its history and what you can do next.")).not.toBeNull();
+    expect(screen.queryByText(/No roles yet/)).toBeNull();
+  });
+
   it("never puts the token in the page", async () => {
     const { container } = render(<App client={fakeClient({ demo: true })} />);
     await screen.findByRole("heading", { level: 1 });

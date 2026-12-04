@@ -10,8 +10,17 @@
 
 .header__brand {
   display: flex;
+  flex-wrap: wrap; /* a long database name goes to the next line */
   align-items: center;
   gap: 12px;
+  min-width: 0;
+}
+
+.header__db {
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .header__search {

@@ -82,7 +82,7 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 
 ## Layout (designed at 1440px wide)
 
-1. **Header** (wraps on narrow screens): logo mark and "Pipeline", the "Demo data" pill (only when the demo database is in use), search input (max 420px), "Add job" primary button.
+1. **Header** (wraps on narrow screens): logo mark and "Pipeline", the "Demo data" pill (only when the demo database is in use), the database file name (muted, 12px; the file name only, never a folder path; wraps if long), search input (max 420px), "Add job" primary button.
 2. **Hero**: kicker "Job search", headline "{n} roles in motion", one summary sentence. On the right, three stat tiles: Applied, Interviews, Offers.
 3. **Funnel**: one horizontal bar, one segment per status with a nonzero count, widths proportional to counts, 4px gaps. Legend below: dot, label, count for all eight statuses.
 4. **Board and detail panel**, side by side:
@@ -97,11 +97,12 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 - **Job card:** a real `<button>`. Company (one line, ellipsis), title (two lines, clamped), then a meta row: arrangement and salary on the left, age ("26d") on the right. Hover: surface-hover and border-hover. Selected: selected-bg and accent border.
 - **Closed row item:** 250px button: status dot, company and title (ellipsis), status label on the right.
 - **Empty column:** dashed border box, "Nothing here".
-- **Detail panel (selected):** status chip (dot and label), company, title, meta line (arrangement, location, salary), the posting link ("View posting on {host}", opens in a new tab; saved text that isn't an http(s) address is shown as plain text, never a link), "Next moves", Undo, History.
-- **Detail panel (nothing selected):** dashed box, "Select a role to see its history and what you can do next."
+- **Detail panel (selected):** status chip (dot and label), company, title, meta line (arrangement, location, salary), the posting link ("View posting on {host}", opens in a new tab; saved text that isn't an http(s) address is shown as plain text, never a link), "Next moves", Undo, Details, History.
+- **Details:** section label "Details", then a list of label and value pairs: Source, Contact, Email, Notes, Description. Only fields with text are shown (empty or blank ones are left out, never "None"); with none set, there is no Details section at all. Values are plain text: line breaks are kept, long words wrap anywhere, and the email is never a link. Notes and Description are clamped to 6 lines, with a "Show more" / "Show less" text button (`aria-expanded`, named "Show more of the description") shown only when the text is actually cut off; another job's text always starts collapsed.
+- **Detail panel (nothing selected):** dashed box, "Select a role to see its history and what you can do next." With nothing tracked at all (the API's total is 0): "No roles yet. Use Add job to save your first one." A search or filter with no matches keeps the first text.
 - **Move button:** full width, 44px, inset surface, status dot, "Move to {Status}", arrow icon right. Hover border turns accent.
 - **Undo button:** transparent, bordered, undo icon, "Undo last change". Disabled (40% opacity) when the job has only its creation entry.
-- **History:** vertical timeline, newest first. Dot in the status color, connecting line, status label, date, optional note beneath.
+- **History:** vertical timeline, newest first. Dot in the status color, connecting line, status label, date, optional note beneath. The creation entry (no previous status) shows "Added to tracker" when it has no note.
 - **Primary button:** accent background, on-accent text, 600 weight, 44px.
 - **Focus ring:** 2px `focus-ring` outline with 2px offset on every interactive element, for keyboard focus only (`:focus-visible`). Never lime, so focus can't be mistaken for selection.
 

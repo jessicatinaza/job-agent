@@ -1,0 +1,60 @@
+/* The panel's Details list (DESIGN.md "Detail panel"). Values are user text: they keep
+   their own line breaks (pre-wrap) and may wrap anywhere, so a long unbroken word, email
+   or name can never push the panel sideways. */
+.details__list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+
+.details__row {
+  min-width: 0; /* lets a flex child shrink below its longest word */
+}
+
+.details__label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.details__value {
+  margin: 2px 0 0; /* browsers indent <dd> by 40px */
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.clamped {
+  margin: 0;
+}
+
+/* Six lines while collapsed, and only then. Visual only: the full text stays in the page. */
+.clamped--collapsed {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+}
+
+/* A text button, styled like the posting link: underlined, never lime, at least 24px tall
+   (WCAG 2.5.8) whatever the font's line height. */
+.clamped__toggle {
+  min-height: 24px;
+  margin-top: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--text-muted);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.clamped__toggle:hover {
+  text-decoration-color: var(--text);
+}

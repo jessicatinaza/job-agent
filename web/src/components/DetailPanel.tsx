@@ -3,10 +3,17 @@ import { useEffect, useRef, useState } from "react";
 import { errorMessage, type ApiClient, type JobDetail, type StatusChange } from "../api/client";
 import { detailMeta, formatDate } from "../format";
 import { STATUS_LABEL } from "../status";
+import { JobDetails } from "./JobDetails";
 import { NextMoves } from "./NextMoves";
 import { PostingLink } from "./PostingLink";
 import { StatusDot } from "./StatusDot";
 import "./DetailPanel.css";
+
+export const PANEL_TEXT = {
+  pick: "Select a role to see its history and what you can do next.",
+  noJobs: "No roles yet. Use Add job to save your first one.",
+  added: "Added to tracker", // the first history entry
+} as const;
 
 // `loads` counts finished loads of this job, success or failure. NextMoves waits for it
 // to change after an action, so its buttons unlock even when the refresh fails.
@@ -28,9 +35,12 @@ type Props = {
   // later remount or refresh never steals focus.
   focusHeadingId?: number | null;
   onFocusHandled?: () => void;
+  // True when the API says nothing is tracked at all (summary.total === 0). Not the
+  // filtered board: a search with no matches still says "Select a role…".
+  noJobs?: boolean;
 };
 
-export function DetailPanel({ client, jobId, refreshKey, onChanged, focusHeadingId = null, onFocusHandled }: Props) {
+export function DetailPanel({ client, jobId, refreshKey, onChanged, focusHeadingId = null, onFocusHandled, noJobs = false }: Props) {
   const [load, setLoad] = useState<Load>({ state: "idle" });
   const [attempt, setAttempt] = useState(0); // "Try again"
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -77,7 +87,7 @@ export function DetailPanel({ client, jobId, refreshKey, onChanged, focusHeading
   if (load.state === "idle") {
     return (
       <aside className="panel panel--placeholder" aria-label="Job details">
-        <p>Select a role to see its history and what you can do next.</p>
+        <p>{noJobs ? PANEL_TEXT.noJobs : PANEL_TEXT.pick}</p>
       </aside>
     );
   }
@@ -126,6 +136,8 @@ export function DetailPanel({ client, jobId, refreshKey, onChanged, focusHeading
       <PostingLink url={job.url} />
       {/* Keyed by job: switching jobs resets the note and messages. */}
       <NextMoves key={job.id} client={client} detail={load.detail} loads={load.loads} onChanged={onChanged} />
+      {/* Keyed by job, like NextMoves: another job's text always starts collapsed. */}
+      <JobDetails key={`details-${job.id}`} job={job} />
       <section className="panel__section" aria-labelledby="history-heading">
         <h3 id="history-heading" className="section-label">
           History
@@ -151,10 +163,16 @@ export function Timeline({ history }: { history: readonly StatusChange[] }) {
                 {formatDate(change.changed_at)}
               </time>
             </div>
-            {change.note && <p className="timeline__note">{change.note}</p>}
+            {note(change) && <p className="timeline__note">{note(change)}</p>}
           </div>
         </li>
       ))}
     </ol>
   );
+}
+
+/** The note under a history entry: the saved note, else "Added to tracker" for the
+ *  creation entry (the only one with no "from" status), else nothing. */
+function note(change: StatusChange): string | null {
+  return change.note || (change.from_status === null ? PANEL_TEXT.added : null);
 }

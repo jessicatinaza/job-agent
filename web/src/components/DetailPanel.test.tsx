@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, type ApiClient, type JobDetail } from "../api/client";
 import { change, detailFor, makeJob } from "../test/fixtures";
@@ -25,6 +25,18 @@ const panelClient = (
 ) => ({ getJob, moveJob: vi.fn(), undoJob: vi.fn(), ...more });
 const noop = () => {};
 
+const after = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+// jsdom has no layout; these are the heights a browser would report (see ClampedText.test.tsx).
+function fakeHeights(full: number, visible: number) {
+  Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => full });
+  Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => visible });
+}
+afterEach(() => {
+  Reflect.deleteProperty(HTMLElement.prototype, "scrollHeight");
+  Reflect.deleteProperty(HTMLElement.prototype, "clientHeight");
+});
+
 const statuses = () => [...document.querySelectorAll(".timeline__status")].map((el) => el.textContent);
 const company = () => screen.getByRole("heading", { level: 2 }).textContent;
 
@@ -43,7 +55,19 @@ describe("Timeline", () => {
     render(<Timeline history={HISTORY} />);
     expect(screen.getByText("Nov 12, 2026").getAttribute("datetime")).toBe("2026-11-12T12:00:00.204511Z");
     expect(screen.getByText("Rewrote the summary")).toBeTruthy();
-    expect(document.querySelectorAll(".timeline__note")).toHaveLength(1);
+    expect(document.querySelectorAll(".timeline__note")).toHaveLength(2);
+  });
+
+  it("labels the creation entry 'Added to tracker', and only that one", () => {
+    render(<Timeline history={HISTORY} />); // entry 1: no from status, no note; entry 3: from tailored, no note
+    const notes = [...document.querySelectorAll(".timeline__note")].map((el) => el.textContent);
+    expect(notes).toEqual(["Rewrote the summary", "Added to tracker"]); // newest first
+  });
+
+  it("shows the creation entry's own note instead, when it has one", () => {
+    render(<Timeline history={[change(1, "found", null, "2026-11-07T12:00:00Z", "Found on a referral")]} />);
+    expect(screen.getByText("Found on a referral")).toBeTruthy();
+    expect(screen.queryByText("Added to tracker")).toBeNull();
   });
 });
 
@@ -54,9 +78,37 @@ describe("DetailPanel", () => {
     const withUrl = makeJob({ id: 7, company: "Acme", url: "https://careers.example.com/7", location: "Riverton" });
     render(<DetailPanel client={panelClient(() => Promise.resolve(detailFor(withUrl)))} jobId={7} refreshKey={0} onChanged={noop} />);
     const link = await screen.findByRole("link", { name: /^View posting on careers\.example\.com/ });
-    const after = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     expect(after(document.querySelector(".panel__meta")!, link)).toBe(true);
     expect(after(link, document.querySelector(".moves")!)).toBe(true);
+  });
+
+  it("shows Details after Next moves and before History", async () => {
+    const withNotes = makeJob({ id: 7, notes: "Call Pat on Friday" });
+    render(<DetailPanel client={panelClient(() => Promise.resolve(detailFor(withNotes)))} jobId={7} refreshKey={0} onChanged={noop} />);
+    const details = await screen.findByRole("region", { name: "Details" });
+    expect(after(document.querySelector(".moves")!, details)).toBe(true);
+    expect(after(details, screen.getByRole("heading", { name: "History" }))).toBe(true);
+  });
+
+  it("starts another job's description collapsed, even when the text is the same", async () => {
+    fakeHeights(300, 120); // cut off
+    const description = "Same description on both postings.\n".repeat(20);
+    const jobs = { 1: makeJob({ id: 1, company: "Acme", description }), 2: makeJob({ id: 2, company: "Bluefin Studio", description }) };
+    const client = panelClient((id: number) => Promise.resolve(detailFor(jobs[id as 1 | 2])));
+    const { rerender } = render(<DetailPanel client={client} jobId={1} refreshKey={0} onChanged={noop} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Show more of the description" }));
+    expect(screen.getByRole("button", { name: "Show less of the description" })).toBeTruthy();
+    rerender(<DetailPanel client={client} jobId={2} refreshKey={0} onChanged={noop} />);
+    await screen.findByRole("heading", { level: 2, name: "Bluefin Studio" });
+    const button = screen.getByRole("button", { name: "Show more of the description" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(document.querySelector(".clamped")!.classList.contains("clamped--collapsed")).toBe(true);
+  });
+
+  it("says there are no roles yet when the API has none", () => {
+    render(<DetailPanel client={panelClient(vi.fn())} jobId={null} refreshKey={0} onChanged={noop} noJobs />);
+    expect(screen.getByText("No roles yet. Use Add job to save your first one.")).toBeTruthy();
+    expect(screen.queryByText(/Select a role/)).toBeNull();
   });
 
   it("asks you to pick a job when nothing is selected", () => {
@@ -164,6 +216,7 @@ describe("DetailPanel", () => {
     // What App does when onChanged is called: bump the refresh key. This refresh fails.
     rerender(<DetailPanel client={client} jobId={7} refreshKey={1} onChanged={onChanged} />);
     expect((await screen.findByRole("alert")).textContent).toContain("Couldn't refresh this job");
+    expect(document.querySelectorAll(".moves")).toHaveLength(1); // one Next moves section, never two
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Move to Rejected" })).toHaveProperty("disabled", false),
     );

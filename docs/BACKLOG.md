@@ -15,6 +15,10 @@ the design is in `docs/DESIGN.md`.
 - **Card meta wraps at six columns.** At ~153px wide, salary ranges wrap mid-range
   ('$50K–' / '$60K') and long company names are cut. Consider putting the age on its
   own line or a shorter salary format on cards.
+- **Shared CSS test helpers.** Share the CSS-source test helpers (rule, value) between
+  add-form-layout.test.ts and JobDetails.test.tsx in src/test/css.ts.
+- **Duplicate-key guard.** Fail any test where React logs 'Encountered two children with the
+  same key', in src/test/setup.ts, with a positive control; own commit.
 
 ## Deferred from stage 5
 

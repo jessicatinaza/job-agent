@@ -12,10 +12,10 @@ import { Hero } from "./components/Hero";
 import { apiReached, isFiltering, visibleJobs, type TileFilter } from "./filters";
 import "./App.css";
 
-// `demo` only: the token stays out of UI state. `tile`: the tile this list was fetched with.
+// `demo` and `dbName` only: the token stays out of UI state. `tile`: the tile this list was fetched with.
 // The board, headers and filter bar use it, never the tile just pressed, so they never claim
 // a filter whose list hasn't arrived.
-type Data = { demo: boolean; summary: Summary; jobs: Job[]; loadedAt: Date; tile: TileFilter | null };
+type Data = { demo: boolean; dbName: string; summary: Summary; jobs: Job[]; loadedAt: Date; tile: TileFilter | null };
 
 type Load =
   | { state: "loading" }
@@ -98,7 +98,7 @@ export function App({ client = api }: { client?: Client }) {
         loadedTile.current = tile;
         setLoad({
           state: "ready",
-          data: { demo: session.demo, summary, jobs, loadedAt: new Date(), tile },
+          data: { demo: session.demo, dbName: session.db_name, summary, jobs, loadedAt: new Date(), tile },
           refreshError: null,
         });
       },
@@ -132,6 +132,7 @@ export function App({ client = api }: { client?: Client }) {
     <div className="page">
       <Header
         demo={load.state === "ready" && load.data.demo}
+        dbName={load.state === "ready" ? load.data.dbName : null}
         onAddJob={openForm}
         addDisabled={load.state !== "ready"}
         addButtonRef={addButtonRef}
@@ -184,6 +185,7 @@ export function App({ client = api }: { client?: Client }) {
                   onChanged={refresh}
                   focusHeadingId={focusHeadingId}
                   onFocusHandled={focusHandled}
+                  noJobs={load.data.summary.total === 0} // the API's total, never the filtered board
                 />
               )}
             </div>
