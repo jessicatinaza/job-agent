@@ -35,6 +35,18 @@ the design is in `docs/DESIGN.md`.
 - **Safe links only.** Only allow `http:` and `https:` posting URLs as links
   (no `javascript:`, `data:` or other schemes).
 
+## Ideas
+
+- **OTE (on-target earnings) as an optional field.** Many sales postings list base pay
+  plus commission, or a single OTE figure, and the salary min/max fields only fit base
+  pay. Add an optional OTE range (or single amount) to a job. This touches every layer:
+  a database migration (bump `PRAGMA user_version`), the Pydantic models and repository,
+  the API (`JobCreate` and the job responses), `openapi.json` and the generated types,
+  the Add job form (under More details, whole non-negative numbers like the salary
+  fields), and how cards and the detail panel display it. Needs its own tests and its
+  own commit, and should be decided after stage 7. For now, put commission details in
+  Notes.
+
 ## Before publishing
 
 - **Path traversal, by hand.** Run
