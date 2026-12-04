@@ -111,7 +111,7 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 - **Next moves:** the list comes from the API, which applies `ALLOWED_TRANSITIONS`. A terminal status (Rejected, Offer, Skipped) shows "This is a final status. Use Undo to correct a mistake." instead of buttons.
 - **Move:** moves the card to the new column, appends a history entry, and refreshes counts, funnel, headline, and summary.
 - **Undo:** calls the backend's undo, which deletes the newest history entry and restores the previous status. Never offered on a job with no history beyond creation.
-- **Search:** filters board cards by company or title, case-insensitive, as you type. Column counts reflect the filtered set; headline and funnel stay global.
+- **Search:** filters board cards and the Closed row by company or title, case-insensitive, as you type. While a search or tile filter is active, each column header shows how many of its cards are on screen out of the API's count ("3 of 9"); the headline, stat tiles and funnel stay global.
 - **Add job:** opens a form in the detail panel's place: company and title required and the posting URL always visible; location, work arrangement, salary range, notes, source, contact name and email, and description optional, collapsed under "More details". A created job appears in Found, becomes selected, and its heading takes focus. Errors are shown inline in plain words, never as server text or a stack trace; a duplicate URL offers "Show the saved role".
 - **Errors:** every failed request shows a readable message near the action that caused it, and leaves the UI in its previous state.
 
@@ -120,6 +120,7 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 - **Active ("roles in motion"):** jobs currently in Found, Tailored, Approved, Applied, or Interview.
 - **Applied and Interviews tiles:** jobs that *ever* reached that status (from status history), not current status. The backend's `ever_reached_counts` is the source of truth.
 - **Offers tile:** jobs currently in Offer.
+- Tiles are toggle buttons that filter the board, one at a time; a tile at 0 is dimmed unless it's the active filter.
 - **Interview rate:** ever interviewed divided by ever applied, rounded to a whole percent.
 - **Funnel and column counts:** current status.
 

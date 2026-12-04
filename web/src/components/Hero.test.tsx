@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import type { StatusCounts, Summary } from "../api/client";
 import { headline, Hero, summarySentence } from "./Hero";
@@ -17,16 +17,17 @@ const SUMMARY: Summary = {
   interview_rate: 37,
 };
 
-const tile = (label: string) => screen.getByText(label, { selector: "dt" }).parentElement!;
+const tile = (label: string) => screen.getByRole("button", { name: new RegExp(`^${label}:`) });
+const renderHero = (summary = SUMMARY) => render(<Hero summary={summary} pressedTile={null} onToggleTile={vi.fn()} />);
 
 describe("Hero", () => {
   it("shows the headline from summary.active", () => {
-    render(<Hero summary={SUMMARY} />);
+    renderHero();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("14 roles in motion");
   });
 
   it("uses ever-reached counts for Applied and Interviews, and the current count for Offers", () => {
-    render(<Hero summary={SUMMARY} />);
+    renderHero();
     expect(within(tile("Applied")).getByText("8")).toBeTruthy();
     expect(within(tile("Interviews")).getByText("4")).toBeTruthy();
     expect(within(tile("Offers")).getByText("1")).toBeTruthy();
@@ -35,7 +36,7 @@ describe("Hero", () => {
   });
 
   it("shows the API's interview rate as-is", () => {
-    render(<Hero summary={SUMMARY} />);
+    renderHero();
     expect(screen.getByText("Tracking 16 roles. 8 applications so far, and 37% reached an interview.")).toBeTruthy();
   });
 
@@ -47,5 +48,31 @@ describe("Hero", () => {
     expect(summarySentence({ ...none, total: 0 })).toBe("Nothing tracked yet.");
     const one = { ...SUMMARY, total: 1, ever: counts({ applied: 1 }), interview_rate: 0 };
     expect(summarySentence(one)).toBe("Tracking 1 role. 1 application so far, and 0% reached an interview.");
+  });
+
+  it("tiles are toggle buttons named with the visible label first", () => {
+    const onToggleTile = vi.fn();
+    render(<Hero summary={SUMMARY} pressedTile="applied" onToggleTile={onToggleTile} />);
+    const applied = screen.getByRole("button", { name: "Applied: 8 roles. Show the roles that reached Applied." });
+    expect(applied.getAttribute("aria-pressed")).toBe("true");
+    expect(applied.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true"); // check icon on the active tile only
+    expect(tile("Offers").querySelector("svg")).toBeNull();
+    fireEvent.click(tile("Interviews"));
+    expect(onToggleTile).toHaveBeenCalledWith("interview");
+    expect(screen.getByRole("group", { name: "Filter the board" })).toBeTruthy();
+  });
+
+  it("a tile at 0 is aria-disabled, focusable, and does nothing; an active tile at 0 is not disabled", () => {
+    const onToggleTile = vi.fn();
+    const zero = { ...SUMMARY, current: counts({ offer: 0 }) };
+    const { rerender } = render(<Hero summary={zero} pressedTile={null} onToggleTile={onToggleTile} />);
+    expect(tile("Offers").getAttribute("aria-disabled")).toBe("true");
+    expect(tile("Offers")).toHaveProperty("disabled", false);
+    fireEvent.click(tile("Offers"));
+    expect(onToggleTile).not.toHaveBeenCalled();
+    rerender(<Hero summary={zero} pressedTile="offer" onToggleTile={onToggleTile} />);
+    expect(tile("Offers").getAttribute("aria-disabled")).toBeNull();
+    fireEvent.click(tile("Offers"));
+    expect(onToggleTile).toHaveBeenCalledWith("offer");
   });
 });

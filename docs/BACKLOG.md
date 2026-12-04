@@ -46,6 +46,8 @@ the design is in `docs/DESIGN.md`.
   fields), and how cards and the detail panel display it. Needs its own tests and its
   own commit, and should be decided after stage 7. For now, put commission details in
   Notes.
+- **Filters in the URL (maybe later).** Keep the active tile and search in the URL, so a
+  reload or a bookmarked link keeps them. Today a reload starts unfiltered.
 
 ## Before publishing
 

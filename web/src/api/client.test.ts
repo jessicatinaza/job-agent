@@ -81,6 +81,15 @@ describe("API client", () => {
     expect(calls(fetch).some((p) => p.includes(SESSION.token))).toBe(false);
   });
 
+  it("lists jobs, or only those that reached a status, without a token", async () => {
+    const fetch = fakeFetch(() => json(200, []));
+    const client = createClient(fetch);
+    await client.getJobs();
+    await client.getJobs("applied");
+    expect(calls(fetch)).toEqual(["/api/jobs", "/api/jobs?reached=applied"]);
+    for (const [, init] of fetch.mock.calls) expect(headersOf(init!)).not.toHaveProperty(TOKEN_HEADER);
+  });
+
   it("adds a job with a POST carrying the token and the given fields", async () => {
     const fetch = fakeFetch(() => json(201, { id: 9 }));
     await createClient(fetch).addJob({ company: "Acme Robotics", title: "Account Executive" });

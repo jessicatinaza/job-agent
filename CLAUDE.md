@@ -27,9 +27,11 @@ Note: `scripts/seed_demo.py` deleting and rebuilding `data/demo.db` (only that f
 - Done: stages 1a–1c (FastAPI, local-only security, serving `web/dist`), stage 2
   (`web/` scaffold, generated API types, typed client), stage 3 (header, hero, funnel),
   stage 4 (board, Closed row, job cards, read-only detail panel with history), stage 5
-  (next moves with an optional note, Undo, refreshing after each change) and stage 6a
-  (the Add job form, with duplicate-URL handling).
-- Next: stage 6b, search, stat tiles that filter the board, and "3 of 9" column counts.
+  (next moves with an optional note, Undo, refreshing after each change), stage 6a
+  (the Add job form, with duplicate-URL handling) and stage 6b (search, stat tiles that
+  filter the board, "3 of 9" column counts).
+- Next: the server-side http(s) URL check (docs/BACKLOG.md), then stage 7: the parity
+  check against the Streamlit dashboard and an accessibility pass.
   The design spec is `docs/DESIGN.md`; small follow-ups are in `docs/BACKLOG.md`.
 - Status colors: only in `web/src/styles/status.css` (via `data-status`); labels only in
   `web/src/status.ts`. `npm test` checks contrast against `tokens.css`.
@@ -44,7 +46,7 @@ Note: `scripts/seed_demo.py` deleting and rebuilding `data/demo.db` (only that f
 - **No SQL outside `repository.py`** (schema DDL lives in `db.py`).
 - **No status rules outside `models.py`** (`ALLOWED_TRANSITIONS`, derived `ACTIVE_STATUSES` and
   `TERMINAL_STATUSES`, `interview_rate`). `applied` is only reachable via `approved`.
-  The UI shows numbers from the API and never recomputes them.
+  The UI shows numbers from the API and never recomputes them; while a filter is active it may also show how many of them are on screen ("3 of 9").
 - The API contract is `web/openapi.json`, generated from the Pydantic schemas (see Commands).
   The front end's TypeScript types are generated from it; never edit either by hand.
 

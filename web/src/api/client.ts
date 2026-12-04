@@ -104,7 +104,9 @@ export function createClient(fetchImpl: typeof fetch = (...args) => fetch(...arg
   return {
     getSession,
     getSummary: () => send<Summary>("GET", "/api/summary"),
-    getJobs: () => send<Job[]>("GET", "/api/jobs"),
+    // `reached`: only jobs that ever reached this status (from their history; the API decides).
+    getJobs: (reached?: Status) =>
+      send<Job[]>("GET", reached ? `/api/jobs?${new URLSearchParams({ reached })}` : "/api/jobs"),
     getJob: (id: number) => send<JobDetail>("GET", `/api/jobs/${id}`),
     moveJob: (id: number, status: Status, note: string | null) =>
       send<Job>("POST", `/api/jobs/${id}/status`, { status, note } satisfies StatusUpdate),

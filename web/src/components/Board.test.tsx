@@ -37,6 +37,17 @@ describe("Board", () => {
     expect(closed.textContent).toContain("Rejected");
   });
 
+  it("while filtering, headers show cards on screen of the API's count, and empty texts say so", () => {
+    render(<Board jobs={[JOBS[0]!]} counts={COUNTS} now={NOW} selectedId={null} onSelect={vi.fn()} filtering />);
+    const headers = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(headers).toEqual([
+      "Found1 of 9 shown", "Tailored0 of 0 shown", "Approved0 of 0 shown", "Applied0 of 0 shown",
+      "Interview0 of 5 shown", "Offer0 of 0 shown", "Closed",
+    ]);
+    expect(within(column("Interview")).getByText("No matches")).toBeTruthy();
+    expect(screen.getByText("No closed roles match")).toBeTruthy();
+  });
+
   it("shows 'Nothing here' in empty columns", () => {
     renderBoard();
     expect(within(column("Tailored")).getByText("Nothing here")).toBeTruthy();

@@ -1,4 +1,5 @@
 import type { Job, Status, StatusCounts } from "../api/client";
+import { FILTER_TEXT } from "../filters";
 import { ageDays, cardMeta } from "../format";
 import { BOARD_STATUSES, CLOSED_STATUSES, STATUS_LABEL } from "../status";
 import { StatusDot } from "./StatusDot";
@@ -7,16 +8,20 @@ import "./Board.css";
 type Selection = { selectedId: number | null; onSelect: (id: number) => void };
 
 type BoardProps = Selection & {
-  jobs: Job[];
+  jobs: Job[]; // the cards to draw (already filtered by App)
   counts: StatusCounts; // from /api/summary: the column counts are never recounted here
   now: Date;
+  // While filtering, headers show "{cards on screen} of {API count}"; the API's number is
+  // never replaced, and the visible one is only how many cards this column draws.
+  filtering?: boolean;
+  busy?: boolean; // a new filtered list is loading; the old one stays on screen
 };
 
-export function Board({ jobs, counts, now, selectedId, onSelect }: BoardProps) {
+export function Board({ jobs, counts, now, selectedId, onSelect, filtering = false, busy = false }: BoardProps) {
   const jobsIn = (status: Status) => jobs.filter((job) => job.status === status);
   const closed = jobs.filter((job) => CLOSED_STATUSES.includes(job.status));
   return (
-    <section className="board" aria-labelledby="board-heading">
+    <section className="board" aria-labelledby="board-heading" aria-busy={busy || undefined}>
       <h2 id="board-heading" className="visually-hidden">
         Board
       </h2>
@@ -28,29 +33,39 @@ export function Board({ jobs, counts, now, selectedId, onSelect }: BoardProps) {
             count={counts[status]}
             jobs={jobsIn(status)}
             now={now}
+            filtering={filtering}
             selectedId={selectedId}
             onSelect={onSelect}
           />
         ))}
       </div>
-      <ClosedRow jobs={closed} selectedId={selectedId} onSelect={onSelect} />
+      <ClosedRow jobs={closed} selectedId={selectedId} onSelect={onSelect} filtering={filtering} />
     </section>
   );
 }
 
-type ColumnProps = Selection & { status: Status; count: number; jobs: Job[]; now: Date };
+type ColumnProps = Selection & { status: Status; count: number; jobs: Job[]; now: Date; filtering: boolean };
 
-function Column({ status, count, jobs, now, selectedId, onSelect }: ColumnProps) {
+function Column({ status, count, jobs, now, selectedId, onSelect, filtering }: ColumnProps) {
   const headingId = `column-${status}`;
   return (
     <section className="column" aria-labelledby={headingId}>
       <h3 id={headingId} className="column__header" data-status={status}>
         <StatusDot status={status} />
         <span>{STATUS_LABEL[status]}</span>
-        <span className="column__count">{count}</span>
+        <span className="column__count">
+          {filtering ? (
+            <>
+              {jobs.length} of {count}
+              <span className="visually-hidden"> shown</span>
+            </>
+          ) : (
+            count
+          )}
+        </span>
       </h3>
       {jobs.length === 0 ? (
-        <p className="column__empty">Nothing here</p>
+        <p className="column__empty">{filtering ? FILTER_TEXT.noMatches : "Nothing here"}</p>
       ) : (
         <ul className="column__cards">
           {jobs.map((job) => (
@@ -85,14 +100,14 @@ export function JobCard({ job, now, selected, onSelect }: CardProps) {
   );
 }
 
-function ClosedRow({ jobs, selectedId, onSelect }: Selection & { jobs: Job[] }) {
+function ClosedRow({ jobs, selectedId, onSelect, filtering }: Selection & { jobs: Job[]; filtering: boolean }) {
   return (
     <section className="closed" aria-labelledby="closed-heading">
       <h3 id="closed-heading" className="section-label">
         Closed
       </h3>
       {jobs.length === 0 ? (
-        <p className="closed__empty">Nothing closed yet</p>
+        <p className="closed__empty">{filtering ? FILTER_TEXT.noClosedMatches : "Nothing closed yet"}</p>
       ) : (
         <ul className="closed__list">
           {jobs.map((job) => (

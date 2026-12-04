@@ -21,7 +21,7 @@ function fakeClient({ demo = false, summary = Promise.resolve(SUMMARY), jobs = (
   return {
     getSession: () => Promise.resolve(session(demo)),
     getSummary: vi.fn(() => summary),
-    getJobs: vi.fn(jobs),
+    getJobs: vi.fn((_reached?: Status) => jobs()),
     getJob: vi.fn((id: number) => Promise.resolve(detailFor(JOBS.find((j) => j.id === id)!))),
     moveJob: vi.fn((_id: number, _status: Status, _note: string | null): Promise<Job> =>
       Promise.reject(new Error("moveJob not expected in this test"))),
@@ -32,15 +32,38 @@ function fakeClient({ demo = false, summary = Promise.resolve(SUMMARY), jobs = (
 
 const NEW_ID = 3; // the id the fake server gives an added job
 
-/** A fake server with a mutable job list: jobs, details and current counts follow it,
- *  and addJob puts the new job first in Found. */
+// Fictional history for the fake server's ?reached=: which statuses each job ever reached
+// besides Found (every job starts there) and its current status.
+const SERVER_JOBS: Job[] = [
+  ...JOBS, // 1 Northwind Labs and 2 Bluefin Studio: Found, never applied
+  makeJob({ id: 11, company: "Pinecone Health", status: "interview" }),
+  makeJob({ id: 12, company: "Harbor Freight Co", title: "Partner Manager", status: "rejected" }),
+  makeJob({ id: 13, company: "Copperleaf Partners", status: "offer" }),
+];
+const EVER: Record<number, Status[]> = {
+  11: ["applied", "interview"],
+  12: ["applied"],
+  13: ["applied", "interview", "offer"],
+};
+const reachedBy = (job: Job): Status[] => ["found", ...(EVER[job.id] ?? []), job.status];
+
+/** A fake server with a mutable job list. Jobs, details and the summary follow it: current
+ *  counts from each job's status, ever counts from the same EVER history that answers
+ *  ?reached= (so Applied is 3 and Interviews 2, never 0). addJob puts the new job first in Found. */
 function fakeServer() {
-  let jobs = [...JOBS];
+  let jobs = [...SERVER_JOBS];
   const client = fakeClient({ jobs: () => Promise.resolve(jobs) });
+  client.getJobs.mockImplementation((reached?: Status) =>
+    Promise.resolve(reached ? jobs.filter((j) => EVER[j.id]?.includes(reached)) : jobs),
+  );
   client.getSummary.mockImplementation(() => {
     const current = counts();
-    for (const job of jobs) current[job.status] += 1;
-    return Promise.resolve({ ...SUMMARY, current });
+    const ever = counts();
+    for (const job of jobs) {
+      current[job.status] += 1;
+      for (const status of new Set(reachedBy(job))) ever[status] += 1;
+    }
+    return Promise.resolve({ ...SUMMARY, current, ever });
   });
   client.getJob.mockImplementation((id: number) => Promise.resolve(detailFor(jobs.find((j) => j.id === id)!)));
   client.addJob.mockImplementation((fields: JobCreate) => {
@@ -71,6 +94,14 @@ async function addRole(company: string, title: string) {
   fireEvent.change(screen.getByLabelText(/^Job title/), { target: { value: title } });
   fireEvent.click(screen.getByRole("button", { name: "Save role" }));
 }
+
+const tileButton = (label: string) =>
+  screen.findByRole<HTMLButtonElement>("button", { name: new RegExp(`^${label}:`) });
+const bar = () => document.querySelector(".filter-bar__text")?.textContent ?? null; // null: no bar
+const header = (label: string) =>
+  within(screen.getByRole("region", { name: new RegExp(`^${label}`) })).getByRole("heading", { level: 3 }).textContent;
+const board = () => screen.getByRole("region", { name: "Board" });
+const searchbox = () => screen.getByRole<HTMLInputElement>("searchbox", { name: "Search roles" });
 
 function showTab() {
   act(() => {
@@ -316,6 +347,172 @@ describe("App", () => {
     await waitFor(() => expect(client.getJob.mock.calls.length).toBeGreaterThan(loads));
     await act(async () => {}); // let the panel's effects run after the reload
     expect(document.activeElement).toBe(note);
+  });
+
+  it("the fake server's tiles come from its history: Applied 3, Interviews 2, Offers 1", async () => {
+    render(<App client={fakeServer().client} />);
+    expect((await tileButton("Applied")).getAttribute("aria-label")).toBe("Applied: 3 roles. Show the roles that reached Applied.");
+    expect((await tileButton("Interviews")).getAttribute("aria-label")).toBe("Interviews: 2 roles. Show the roles that reached Interview.");
+    expect((await tileButton("Offers")).getAttribute("aria-label")).toBe("Offers: 1 role. Show the roles in Offer right now.");
+  });
+
+  it("Applied asks the API for ?reached=applied, filters the board, and shows 'x of y'; pressing again resets", async () => {
+    const { client } = fakeServer();
+    render(<App client={client} />);
+    fireEvent.click(await tileButton("Applied"));
+    await waitFor(() => expect(bar()).toBe("Showing 3 roles that reached Applied."));
+    expect(client.getJobs).toHaveBeenLastCalledWith("applied");
+    expect(header("Found")).toBe("Found0 of 2 shown");
+    expect(header("Interview")).toBe("Interview1 of 1 shown");
+    expect(screen.queryByRole("button", { name: /Northwind Labs/ })).toBeNull();
+    fireEvent.click(await tileButton("Applied"));
+    await waitFor(() => expect(bar()).toBeNull());
+    expect(client.getJobs).toHaveBeenLastCalledWith(undefined);
+    expect(header("Found")).toBe("Found2");
+  });
+
+  it("Offers filters the loaded list by current status, without asking for ?reached=", async () => {
+    const { client } = fakeServer();
+    render(<App client={client} />);
+    fireEvent.click(await tileButton("Offers"));
+    await waitFor(() => expect(bar()).toBe("Showing 1 role in Offer right now."));
+    expect(client.getJobs.mock.calls.every(([reached]) => reached === undefined)).toBe(true);
+    expect(screen.getByRole("button", { name: /Copperleaf Partners/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Pinecone Health/ })).toBeNull();
+    expect(header("Offer")).toBe("Offer1 of 1 shown");
+  });
+
+  it("search combines with a tile; Clear filters resets both and focuses search", async () => {
+    const { client } = fakeServer();
+    render(<App client={client} />);
+    fireEvent.click(await tileButton("Interviews"));
+    await waitFor(() => expect(bar()).toBe("Showing 2 roles that reached Interview."));
+    fireEvent.change(searchbox(), { target: { value: "  PINE " } });
+    expect(bar()).toBe('Showing 1 role that reached Interview, matching "PINE".');
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(document.activeElement).toBe(searchbox());
+    expect(searchbox().value).toBe("");
+    await waitFor(() => expect(bar()).toBeNull());
+    expect((await tileButton("Interviews")).getAttribute("aria-pressed")).toBe("false");
+    expect(client.getJobs).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it("with search only, 'Showing N roles' counts cards in the columns and the Closed row", async () => {
+    render(<App client={fakeServer().client} />);
+    await screen.findByRole("button", { name: /Northwind Labs/ }); // the board has loaded
+    fireEvent.change(searchbox(), { target: { value: "partner" } }); // a title in Closed, a company in Offer
+    expect(bar()).toBe('Showing 2 roles, matching "partner".');
+    expect(within(screen.getByRole("region", { name: "Closed" })).getByRole("button", { name: /Harbor Freight Co/ })).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: /^Offer/ })).getByRole("button", { name: /Copperleaf Partners/ })).toBeTruthy();
+  });
+
+  it("while a tile's list loads, the board and filter bar keep describing the loaded list", async () => {
+    const { client } = fakeServer();
+    const gate = deferred<Job[]>();
+    const serve = client.getJobs.getMockImplementation()!;
+    client.getJobs.mockImplementation((reached?: Status) => (reached === "applied" ? gate.promise : serve(reached)));
+    render(<App client={client} />);
+    const applied = await tileButton("Applied");
+    fireEvent.click(applied);
+    expect(applied.getAttribute("aria-pressed")).toBe("true"); // what the person pressed
+    expect(board().getAttribute("aria-busy")).toBe("true");
+    expect(bar()).toBeNull(); // no claim about a list that hasn't arrived
+    expect(header("Found")).toBe("Found2");
+    await act(async () => gate.resolve(SERVER_JOBS.filter((j) => EVER[j.id]?.includes("applied"))));
+    await waitFor(() => expect(bar()).toBe("Showing 3 roles that reached Applied."));
+    expect(board().getAttribute("aria-busy")).toBeNull();
+  });
+
+  it("a tile press whose request fails reverts the tile and the filter bar, with the refresh notice", async () => {
+    const { client } = fakeServer();
+    const serve = client.getJobs.getMockImplementation()!;
+    client.getJobs.mockImplementation((reached?: Status) =>
+      reached === "applied" ? Promise.reject(new ApiError(503, "database_busy", "Busy.")) : serve(reached),
+    );
+    render(<App client={client} />);
+    const applied = await tileButton("Applied");
+    fireEvent.click(applied);
+    expect((await screen.findByRole("alert")).textContent).toContain("Couldn't refresh");
+    await waitFor(() => expect(applied.getAttribute("aria-pressed")).toBe("false"));
+    expect(bar()).toBeNull();
+    expect(header("Found")).toBe("Found2");
+    expect(board().getAttribute("aria-busy")).toBeNull();
+    await act(async () => {});
+    expect(screen.getByRole("alert")).toBeTruthy(); // the revert didn't start a load that clears the notice
+  });
+
+  it("a refresh while Applied is active asks for ?reached=applied again and keeps the filter", async () => {
+    const { client } = fakeServer();
+    render(<App client={client} />);
+    fireEvent.click(await tileButton("Applied"));
+    await waitFor(() => expect(bar()).toBe("Showing 3 roles that reached Applied."));
+    const calls = client.getJobs.mock.calls.length;
+    showTab();
+    await waitFor(() => expect(client.getJobs.mock.calls.length).toBe(calls + 1));
+    expect(client.getJobs).toHaveBeenLastCalledWith("applied");
+    await act(async () => {});
+    expect(bar()).toBe("Showing 3 roles that reached Applied.");
+  });
+
+  it("a late response for an earlier tile doesn't overwrite a newer one", async () => {
+    const { client } = fakeServer();
+    const held = deferred<Job[]>();
+    const serve = client.getJobs.getMockImplementation()!;
+    client.getJobs.mockImplementation((reached?: Status) => (reached === "applied" ? held.promise : serve(reached)));
+    render(<App client={client} />);
+    fireEvent.click(await tileButton("Applied"));
+    fireEvent.click(await tileButton("Interviews"));
+    await waitFor(() => expect(bar()).toBe("Showing 2 roles that reached Interview."));
+    await act(async () => held.resolve(SERVER_JOBS)); // the older Applied request answers last
+    expect(bar()).toBe("Showing 2 roles that reached Interview.");
+    expect(screen.queryByRole("button", { name: /Northwind Labs/ })).toBeNull();
+  });
+
+  it("keeps a selected job selected while a filter hides its card", async () => {
+    render(<App client={fakeServer().client} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Northwind Labs/ }));
+    await screen.findByRole("heading", { level: 2, name: "Northwind Labs" });
+    fireEvent.change(searchbox(), { target: { value: "pine" } });
+    expect(screen.queryByRole("button", { name: /Northwind Labs/ })).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "Northwind Labs" })).toBeTruthy(); // still in the panel
+    fireEvent.change(searchbox(), { target: { value: "" } });
+    expect(screen.getByRole("button", { name: /Northwind Labs/ }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("an add while Applied is active clears filters and leaves exactly one visible, selected, focused new card", async () => {
+    const { client } = fakeServer();
+    render(<App client={client} />);
+    fireEvent.click(await tileButton("Applied"));
+    await waitFor(() => expect(bar()).toBe("Showing 3 roles that reached Applied."));
+    fireEvent.change(searchbox(), { target: { value: "north" } });
+    await addRole("Acme Robotics", "Account Executive"); // reloads twice: the filter clears and the list refreshes
+    const heading = await screen.findByRole("heading", { level: 2, name: "Acme Robotics" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    await waitFor(() => expect(bar()).toBeNull());
+    const cards = await screen.findAllByRole("button", { name: /Acme Robotics/ });
+    expect(cards).toHaveLength(1);
+    expect(cards[0]!.getAttribute("aria-pressed")).toBe("true");
+    expect(searchbox().value).toBe("");
+    expect((await tileButton("Applied")).getAttribute("aria-pressed")).toBe("false");
+    expect(client.getJobs).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it("'Show the saved role' while filtering clears the filters and selects the existing job", async () => {
+    const { client } = fakeServer();
+    client.addJob.mockRejectedValue(new ApiError(409, "duplicate_url", "This URL is already saved as job #2: x", 2));
+    render(<App client={client} />);
+    fireEvent.click(await tileButton("Applied"));
+    await waitFor(() => expect(bar()).toBe("Showing 3 roles that reached Applied."));
+    fireEvent.click(await addJobButton());
+    fireEvent.change(screen.getByLabelText(/^Company/), { target: { value: "Bluefin Again" } });
+    fireEvent.change(screen.getByLabelText(/^Job title/), { target: { value: "Account Executive" } });
+    fireEvent.change(screen.getByLabelText(/^Posting URL/), { target: { value: "https://example.com/jobs/2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save role" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Show the saved role" }));
+    const heading = await screen.findByRole("heading", { level: 2, name: "Bluefin Studio" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+    await waitFor(() => expect(bar()).toBeNull());
+    expect((await screen.findByRole("button", { name: /Bluefin Studio/ })).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("shows the server's message when the first load fails", async () => {

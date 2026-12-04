@@ -14,6 +14,29 @@
   gap: 12px;
 }
 
+.header__search {
+  flex: 1 1 240px;
+  max-width: 420px; /* DESIGN.md */
+}
+
+.search-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-inset);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.search-input::placeholder {
+  color: var(--text-muted);
+}
+
 .header__add {
   margin-left: auto;
 }

@@ -1,4 +1,6 @@
 import type { Summary } from "../api/client";
+import { FILTER_TEXT, tileName, type TileFilter } from "../filters";
+import { CheckIcon } from "./icons";
 import "./Hero.css";
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -16,7 +18,16 @@ export function summarySentence(summary: Summary): string {
   return `${tracking} ${applications} so far, and ${summary.interview_rate}% reached an interview.`;
 }
 
-export function Hero({ summary }: { summary: Summary }) {
+// Every number is the API's: ever-reached for Applied and Interviews, current for Offers.
+const TILES: { tile: TileFilter; label: string; hint: string; value: (s: Summary) => number }[] = [
+  { tile: "applied", label: "Applied", hint: "ever reached", value: (s) => s.ever.applied },
+  { tile: "interview", label: "Interviews", hint: "ever reached", value: (s) => s.ever.interview },
+  { tile: "offer", label: "Offers", hint: "right now", value: (s) => s.current.offer },
+];
+
+type Props = { summary: Summary; pressedTile: TileFilter | null; onToggleTile: (tile: TileFilter) => void };
+
+export function Hero({ summary, pressedTile, onToggleTile }: Props) {
   return (
     <section className="hero" aria-labelledby="hero-headline">
       <div className="hero__text">
@@ -26,21 +37,51 @@ export function Hero({ summary }: { summary: Summary }) {
         </h1>
         <p className="hero__summary">{summarySentence(summary)}</p>
       </div>
-      <dl className="stat-tiles">
-        <StatTile label="Applied" value={summary.ever.applied} hint="ever reached" />
-        <StatTile label="Interviews" value={summary.ever.interview} hint="ever reached" />
-        <StatTile label="Offers" value={summary.current.offer} hint="right now" />
-      </dl>
+      <div className="stat-tiles" role="group" aria-label={FILTER_TEXT.group}>
+        {TILES.map(({ tile, label, hint, value }) => (
+          <StatTile
+            key={tile}
+            tile={tile}
+            label={label}
+            hint={hint}
+            value={value(summary)}
+            pressed={pressedTile === tile}
+            onToggle={onToggleTile}
+          />
+        ))}
+      </div>
     </section>
   );
 }
 
-function StatTile({ label, value, hint }: { label: string; value: number; hint: string }) {
+type TileProps = {
+  tile: TileFilter;
+  label: string;
+  hint: string;
+  value: number;
+  pressed: boolean;
+  onToggle: (tile: TileFilter) => void;
+};
+
+/** A toggle button. At 0 it's dimmed with aria-disabled (still focusable, so turning off an
+ *  active tile at 0 doesn't drop focus), unless it's the active filter. */
+function StatTile({ tile, label, hint, value, pressed, onToggle }: TileProps) {
+  const off = value === 0 && !pressed;
   return (
-    <div className="stat-tile">
-      <dt className="stat-tile__label">{label}</dt>
-      <dd className="stat-tile__value">{value}</dd>
-      <dd className="stat-tile__hint">{hint}</dd>
-    </div>
+    <button
+      type="button"
+      className="stat-tile"
+      aria-pressed={pressed}
+      aria-disabled={off || undefined}
+      aria-label={tileName(tile, label, value)}
+      onClick={() => !off && onToggle(tile)}
+    >
+      <span className="stat-tile__label">
+        {pressed && <CheckIcon />}
+        {label}
+      </span>
+      <span className="stat-tile__value">{value}</span>
+      <span className="stat-tile__hint">{hint}</span>
+    </button>
   );
 }
