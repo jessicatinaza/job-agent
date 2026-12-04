@@ -4,6 +4,7 @@ import { errorMessage, type ApiClient, type JobDetail, type StatusChange } from 
 import { detailMeta, formatDate } from "../format";
 import { STATUS_LABEL } from "../status";
 import { NextMoves } from "./NextMoves";
+import { PostingLink } from "./PostingLink";
 import { StatusDot } from "./StatusDot";
 import "./DetailPanel.css";
 
@@ -122,6 +123,7 @@ export function DetailPanel({ client, jobId, refreshKey, onChanged, focusHeading
         <p className="panel__title">{job.title}</p>
       </div>
       {meta && <p className="panel__meta">{meta}</p>}
+      <PostingLink url={job.url} />
       {/* Keyed by job: switching jobs resets the note and messages. */}
       <NextMoves key={job.id} client={client} detail={load.detail} loads={load.loads} onChanged={onChanged} />
       <section className="panel__section" aria-labelledby="history-heading">

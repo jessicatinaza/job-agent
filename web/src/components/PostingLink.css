@@ -1,0 +1,36 @@
+/* The posting link under the panel's meta line. Not lime: lime means selected. Long hosts
+   and long saved text wrap anywhere instead of widening the panel (7c's reflow check). */
+.posting {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.posting__link {
+  display: inline-block; /* a 24px-tall target (WCAG 2.5.8) */
+  max-width: 100%;
+  padding: 4px 0;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--text-muted);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.posting__link:hover {
+  text-decoration-color: var(--text);
+}
+
+.posting__host {
+  color: var(--text-secondary);
+}
+
+.posting__link .icon {
+  margin-left: 4px;
+  vertical-align: -3px;
+}
+
+.posting__text {
+  color: var(--text-secondary);
+}

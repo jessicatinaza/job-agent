@@ -15,10 +15,6 @@ the design is in `docs/DESIGN.md`.
 - **Card meta wraps at six columns.** At ~153px wide, salary ranges wrap mid-range
   ('$50K–' / '$60K') and long company names are cut. Consider putting the age on its
   own line or a shorter salary format on cards.
-- **Front-end URL check matches the server.** `isWebAddress` (`web/src/addJob.ts`)
-  accepts forms the browser repairs (`http:example.com`, `https:///x`) and URLs with
-  tab, CR, LF or other control characters, which the server refuses; the form then shows
-  only the generic "couldn't be saved" message. Tighten it so both accept the same URLs.
 
 ## Deferred from stage 5
 
@@ -26,11 +22,6 @@ the design is in `docs/DESIGN.md`.
   since the job was added (`created_at`). Needs a status-changed timestamp from the
   API for each job in `GET /api/jobs` (for example, the newest history entry's
   `changed_at`); `updated_at` isn't it, because other edits change it too.
-
-## Stage 7, or whenever the posting URL is shown
-
-- **Safe links only.** Only allow `http:` and `https:` posting URLs as links
-  (no `javascript:`, `data:` or other schemes).
 
 ## Ideas
 
@@ -94,6 +85,10 @@ the design is in `docs/DESIGN.md`.
 
 ## Before publishing
 
+- **Browser checks in the repo.** The headless-Chrome checks (hover, form overflow,
+  posting link, keyboard walkthrough, contrast, reflow) live in a session scratchpad
+  because they need a running server and Chrome. Move them into `web/scripts/` with a
+  README if CI is ever set up.
 - **Path traversal, by hand.** Run
   `curl --path-as-is http://127.0.0.1:8765/../../etc/passwd` once against a real build
   (the placeholder page hid it before). It should return the JSON 404, never file

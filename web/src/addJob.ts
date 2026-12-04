@@ -1,4 +1,7 @@
 import { ApiError, type JobCreate, type WorkArrangement } from "./api/client";
+import { isWebAddress } from "./links";
+
+export { isWebAddress }; // the form's URL check is the shared rule in links.ts
 
 /** Everything the form holds, as typed, so a draft survives closing the form. */
 export type Draft = {
@@ -82,17 +85,6 @@ export function parseSalary(text: string): number | null | "invalid" | "too_larg
   if (!/^\d+$/.test(digits)) return "invalid";
   if (digits.replace(/^0+(?=\d)/, "").length > SALARY_MAX_DIGITS) return "too_large";
   return Number(digits);
-}
-
-/** An absolute http(s) address with a host. javascript:, data:, ftp: and "example.com" are refused. */
-export function isWebAddress(text: string): boolean {
-  let url: URL;
-  try {
-    url = new URL(text);
-  } catch {
-    return false;
-  }
-  return (url.protocol === "https:" || url.protocol === "http:") && url.hostname !== "";
 }
 
 export function isEmail(text: string): boolean {

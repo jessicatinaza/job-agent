@@ -97,7 +97,7 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 - **Job card:** a real `<button>`. Company (one line, ellipsis), title (two lines, clamped), then a meta row: arrangement and salary on the left, age ("26d") on the right. Hover: surface-hover and border-hover. Selected: selected-bg and accent border.
 - **Closed row item:** 250px button: status dot, company and title (ellipsis), status label on the right.
 - **Empty column:** dashed border box, "Nothing here".
-- **Detail panel (selected):** status chip (dot and label), company, title, meta line (arrangement, location, salary), "Next moves", Undo, History.
+- **Detail panel (selected):** status chip (dot and label), company, title, meta line (arrangement, location, salary), the posting link ("View posting on {host}", opens in a new tab; saved text that isn't an http(s) address is shown as plain text, never a link), "Next moves", Undo, History.
 - **Detail panel (nothing selected):** dashed box, "Select a role to see its history and what you can do next."
 - **Move button:** full width, 44px, inset surface, status dot, "Move to {Status}", arrow icon right. Hover border turns accent.
 - **Undo button:** transparent, bordered, undo icon, "Undo last change". Disabled (40% opacity) when the job has only its creation entry.

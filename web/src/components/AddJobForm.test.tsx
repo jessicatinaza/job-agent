@@ -71,6 +71,21 @@ describe("AddJobForm", () => {
     expect(screen.getByText("Enter the salary as a whole number, like 55000.")).toBeTruthy();
   });
 
+  it.each(["http:example.com", "https://exa\tmple.com"])(
+    "shows the URL message for %j and doesn't send it (the server's rule)",
+    (url) => {
+      const addJob = vi.fn();
+      setup(addJob);
+      fillRequired();
+      type(/^Posting URL/, url);
+      save();
+      expect(addJob).not.toHaveBeenCalled();
+      const input = field(/^Posting URL/);
+      expect(input.getAttribute("aria-invalid")).toBe("true");
+      expect(document.getElementById(input.getAttribute("aria-describedby")!)?.textContent).toBe(TEXT.urlInvalid);
+    },
+  );
+
   it("clears a field's message when it's edited", () => {
     setup();
     save();

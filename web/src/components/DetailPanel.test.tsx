@@ -50,6 +50,15 @@ describe("Timeline", () => {
 describe("DetailPanel", () => {
   const job = makeJob({ id: 7, company: "Northwind Labs", status: "approved", work_arrangement: "hybrid", location: "Lisbon" });
 
+  it("shows the posting link under the meta line, before Next moves", async () => {
+    const withUrl = makeJob({ id: 7, company: "Acme", url: "https://careers.example.com/7", location: "Riverton" });
+    render(<DetailPanel client={panelClient(() => Promise.resolve(detailFor(withUrl)))} jobId={7} refreshKey={0} onChanged={noop} />);
+    const link = await screen.findByRole("link", { name: /^View posting on careers\.example\.com/ });
+    const after = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(after(document.querySelector(".panel__meta")!, link)).toBe(true);
+    expect(after(link, document.querySelector(".moves")!)).toBe(true);
+  });
+
   it("asks you to pick a job when nothing is selected", () => {
     render(<DetailPanel client={panelClient(vi.fn())} jobId={null} refreshKey={0} onChanged={noop} />);
     expect(screen.getByText("Select a role to see its history and what you can do next.")).toBeTruthy();
