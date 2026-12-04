@@ -19,6 +19,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from datetime import datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 from job_agent.tracker.db import from_db_timestamp, to_db_timestamp, utc_now
 from job_agent.tracker.models import (
@@ -54,6 +55,11 @@ EDITABLE_FIELDS: tuple[str, ...] = REQUIRED_FIELDS + OPTIONAL_FIELDS
 
 _INT_FIELDS = frozenset({"salary_min", "salary_max"})
 _ENUM_FIELDS = frozenset({"work_arrangement"})
+
+# A posting URL must be an absolute http(s) web address. The message doesn't repeat the
+# refused text, so a `javascript:` string never ends up in error output or logs.
+_WEB_SCHEMES = frozenset({"http", "https"})
+URL_RULE = "url must be a full web address starting with http:// or https://"
 
 
 # --- Errors specific to writing job data ---------------------------------------
@@ -337,7 +343,26 @@ def _clean_value(name: str, value: Any) -> Any:
         if name in REQUIRED_FIELDS:
             raise InvalidJobDataError(f"{name} is required")
         return None
+    if name == "url" and not _is_web_address(value):
+        raise InvalidJobDataError(URL_RULE)
+    # Stored exactly as typed (only trimmed): duplicate URLs match on the exact text.
     return value
+
+
+def _is_web_address(text: str) -> bool:
+    """An absolute http or https URL with a host and, if given, a valid port: the
+    front end's isWebAddress rule (web/src/addJob.ts). Stricter in two ways: ASCII
+    control characters anywhere are refused (urlsplit silently deletes tab, CR and LF),
+    and so are forms the browser repairs, like http:example.com and https:///x."""
+    if any(ord(c) < 0x20 or ord(c) == 0x7F for c in text):
+        return False
+    try:
+        parts = urlsplit(text)  # the scheme comes back lowercased
+        host = parts.hostname
+        _ = parts.port  # raises ValueError for a port that isn't a number in range
+    except ValueError:  # also an unbalanced IPv6 bracket, e.g. "https://[bad/"
+        return False
+    return parts.scheme in _WEB_SCHEMES and bool(host) and not any(c.isspace() for c in host)
 
 
 def _clean_note(note: str | None) -> str | None:

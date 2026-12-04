@@ -230,6 +230,19 @@ def test_blank_company_shows_error(db_path: Path) -> None:
     assert any("company is required" in e for e in errors(at))
 
 
+def test_url_that_is_not_a_web_address_shows_error_and_keeps_input(db_path: Path) -> None:
+    seed(db_path, url="https://jobs.example.com/1")
+    at = run_app()
+    at.text_input(key="new_company").input("Acme")
+    at.text_input(key="new_title").input("Engineer")
+    at.text_input(key="new_url").input("javascript:alert(1)")
+    click_add_job(at)
+
+    assert any("http:// or https://" in e for e in errors(at))
+    assert metrics(at)["Tracked"] == "1"
+    assert at.text_input(key="new_url").value == "javascript:alert(1)"
+
+
 # --- Status updates (case 4) ----------------------------------------------------
 
 @pytest.mark.parametrize("status", [S.FOUND, S.TAILORED, S.APPROVED, S.APPLIED, S.INTERVIEW])

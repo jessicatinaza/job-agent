@@ -316,6 +316,10 @@ def test_create_duplicate_url_includes_existing_id(client: TestClient) -> None:
         ({"company": "A", "title": "AE", "salary_min": 9, "salary_max": 1},
          "invalid_data", "salary_min"),
         ({"company": "A", "title": "AE", "salary_min": -5}, "invalid_data", "negative"),
+        ({"company": "A", "title": "AE", "url": "javascript:alert(1)"},
+         "invalid_data", "http:// or https://"),
+        ({"company": "A", "title": "AE", "url": "ftp://example.com"},
+         "invalid_data", "http:// or https://"),
         # Request validation (strict types, enums, unknown fields) -> invalid_request.
         ({"company": "A", "title": "AE", "salary_min": "50000"}, "invalid_request", "salary_min"),
         ({"company": "A", "title": "AE", "salary_min": True}, "invalid_request", "salary_min"),

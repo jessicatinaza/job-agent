@@ -15,6 +15,10 @@ the design is in `docs/DESIGN.md`.
 - **Card meta wraps at six columns.** At ~153px wide, salary ranges wrap mid-range
   ('$50K–' / '$60K') and long company names are cut. Consider putting the age on its
   own line or a shorter salary format on cards.
+- **Front-end URL check matches the server.** `isWebAddress` (`web/src/addJob.ts`)
+  accepts forms the browser repairs (`http:example.com`, `https:///x`) and URLs with
+  tab, CR, LF or other control characters, which the server refuses; the form then shows
+  only the generic "couldn't be saved" message. Tighten it so both accept the same URLs.
 
 ## Deferred from stage 5
 
@@ -22,13 +26,6 @@ the design is in `docs/DESIGN.md`.
   since the job was added (`created_at`). Needs a status-changed timestamp from the
   API for each job in `GET /api/jobs` (for example, the newest history entry's
   `changed_at`); `updated_at` isn't it, because other edits change it too.
-
-## Before stage 7
-
-- **Server-side URL check.** The API and repository accept any text as a posting URL
-  (the Streamlit form could store a `javascript:` URL too). Add an http/https check in
-  the repository, as its own small Python commit with tests, before stage 7 shows links.
-  Rendering will still check the scheme.
 
 ## Stage 7, or whenever the posting URL is shown
 

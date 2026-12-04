@@ -30,8 +30,8 @@ Note: `scripts/seed_demo.py` deleting and rebuilding `data/demo.db` (only that f
   (next moves with an optional note, Undo, refreshing after each change), stage 6a
   (the Add job form, with duplicate-URL handling) and stage 6b (search, stat tiles that
   filter the board, "3 of 9" column counts).
-- Next: the server-side http(s) URL check (docs/BACKLOG.md), then stage 7: the parity
-  check against the Streamlit dashboard and an accessibility pass.
+- Next: stage 7, the parity check against the Streamlit dashboard and an accessibility
+  pass. Posting URLs are checked on the server (http or https with a host).
   The design spec is `docs/DESIGN.md`; small follow-ups are in `docs/BACKLOG.md`.
 - Status colors: only in `web/src/styles/status.css` (via `data-status`); labels only in
   `web/src/status.ts`. `npm test` checks contrast against `tokens.css`.

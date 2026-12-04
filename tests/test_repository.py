@@ -185,6 +185,85 @@ def test_duplicate_url_on_add_raises_clear_error(conn, clock) -> None:
     assert job_count(conn) == 1
 
 
+# --- Posting URL check ----------------------------------------------------------
+# The front end's isWebAddress examples (web/src/addJob.ts), plus the places where the
+# server is stricter.
+
+ACCEPTED_URLS = [
+    "https://example.com/job",
+    "http://example.com",
+    "HTTPS://Example.com/x",  # the scheme is case-insensitive
+    "https://example.com:8443/x",
+]
+REFUSED_URLS = [
+    "javascript:alert(1)",
+    "data:text/html,hi",
+    "ftp://example.com",
+    "example.com",
+    "https://",
+    "mailto:a@example.com",
+    "https://exa mple.com",  # whitespace in the host
+    "https://example.com:99999",  # port out of range
+    "https://example.com:abc",  # port not a number
+    "https://exa\tmple.com",  # urlsplit alone would delete the tab and see example.com
+    "https://example.com/a\nb",
+    "https://example.com/a\rb",
+    "https://example.com/\x00",
+    "https://example.com/a\x1fb",  # the last code below 0x20 (mid-text: strip() trims 0x1c-0x1f)
+    "https://example.com/\x7f",
+]
+
+
+@pytest.mark.parametrize("url", ACCEPTED_URLS)
+def test_add_job_accepts_a_web_address_and_stores_it_as_typed(conn, clock, url) -> None:
+    try:
+        job = repo.add_job(conn, "Acme", "Engineer", now=clock(), url=url)
+    except InvalidJobDataError as e:
+        pytest.fail(f"{url!r} was refused: {e}")
+    assert repo.get_job(conn, job.id).url == url
+
+
+def test_add_job_stores_the_url_trimmed(conn, clock) -> None:
+    job = repo.add_job(conn, "Acme", "Engineer", now=clock(), url="  https://example.com/job \n")
+    assert job.url == "https://example.com/job"
+
+
+@pytest.mark.parametrize("url", REFUSED_URLS)
+def test_add_job_refuses_a_url_that_is_not_a_web_address(conn, clock, url) -> None:
+    with pytest.raises(InvalidJobDataError, match="http:// or https://"):
+        repo.add_job(conn, "Acme", "Engineer", now=clock(), url=url)
+    assert job_count(conn) == 0
+
+
+def test_update_job_refuses_a_bad_url_and_keeps_the_row(conn, clock) -> None:
+    job = make_job(conn, clock, url="https://example.com/job")
+    with pytest.raises(InvalidJobDataError, match="http:// or https://"):
+        repo.update_job(conn, job.id, now=clock(), url="javascript:alert(1)")
+    assert repo.get_job(conn, job.id) == job
+
+
+def legacy_job(conn, clock, monkeypatch: pytest.MonkeyPatch, url: str) -> Job:
+    """A row saved before the URL check existed. The check is off only for this add,
+    so the test needs no SQL."""
+    with monkeypatch.context() as m:
+        m.setattr(repo, "_is_web_address", lambda _text: True)
+        return make_job(conn, clock, url=url)
+
+
+def test_an_existing_bad_url_is_left_alone_by_other_changes(conn, clock, monkeypatch) -> None:
+    job = legacy_job(conn, clock, monkeypatch, "javascript:alert(1)")
+    assert repo.update_job(conn, job.id, now=clock(), notes="checked").url == "javascript:alert(1)"
+    assert repo.update_status(conn, job.id, S.TAILORED, now=clock()).url == "javascript:alert(1)"
+    assert repo.update_job(conn, job.id, now=clock(), url=None).url is None  # clearing it works
+
+
+def test_re_adding_an_existing_bad_url_is_refused_as_invalid_not_duplicate(conn, clock, monkeypatch) -> None:
+    legacy_job(conn, clock, monkeypatch, "javascript:alert(1)")
+    with pytest.raises(InvalidJobDataError, match="http:// or https://"):
+        repo.add_job(conn, "Acme", "Engineer II", now=clock(), url="javascript:alert(1)")
+    assert job_count(conn) == 1
+
+
 # --- update_job -----------------------------------------------------------------
 
 def test_update_job_changes_fields_and_updated_at(conn, clock) -> None:
