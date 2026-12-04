@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { ApiError, errorMessage, type ApiClient, type Job, type JobDetail } from "../api/client";
 import { MOVE_LABEL, STATUS_LABEL } from "../status";
-import { ArrowIcon, UndoIcon } from "./icons";
+import { ArrowIcon, CheckIcon, UndoIcon } from "./icons";
 import { StatusDot } from "./StatusDot";
 import "./NextMoves.css";
 
@@ -190,10 +190,16 @@ export function NextMoves({ client, detail, loads, onChanged }: Props) {
           {error}
         </p>
       )}
-      {/* Always rendered: a live region must exist before its text changes to be announced. */}
-      <p role="status" className="moves__done">
-        {done}
-      </p>
+      {/* The live region is always rendered (it must exist before its content changes to be
+          announced); the box inside it appears only with a message, last in the section. */}
+      <div role="status" className="moves__live">
+        {done && (
+          <p className="moves__done">
+            <CheckIcon />
+            <span>{done}</span>
+          </p>
+        )}
+      </div>
     </section>
   );
 }

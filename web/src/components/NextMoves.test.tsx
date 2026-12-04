@@ -103,7 +103,8 @@ describe("NextMoves", () => {
     const { onChanged, settle } = setup(detail(), vi.fn().mockResolvedValue(moved("applied")));
     fireEvent.change(noteField(), { target: { value: "resume v2" } });
     fireEvent.click(button("Move to Applied"));
-    expect((await screen.findByText("Moved to Applied.")).getAttribute("role")).toBe("status");
+    await screen.findByText("Moved to Applied.");
+    expect(screen.getByRole("status").textContent).toBe("Moved to Applied.");
     expect(noteField().value).toBe("");
     expect(onChanged).toHaveBeenCalledTimes(1);
     expect(document.activeElement).toBe(heading());
@@ -111,6 +112,18 @@ describe("NextMoves", () => {
 
     settle(detail({ job: moved("applied"), next_statuses: ["interview", "rejected", "passed"] }));
     expect(button("Move to Interview")).toHaveProperty("disabled", false);
+  });
+
+  it("keeps an empty live region last in the section, and shows the confirmation as a box inside it", async () => {
+    setup(detail(), vi.fn().mockResolvedValue(moved("applied")));
+    const live = screen.getByRole("status");
+    expect(live.textContent).toBe("");
+    expect(live.querySelector(".moves__done")).toBeNull();
+    expect(live.parentElement?.lastElementChild).toBe(live); // below everything: nothing above it moves
+    fireEvent.click(button("Move to Applied"));
+    await screen.findByText("Moved to Applied.");
+    expect(screen.getByRole("status")).toBe(live); // the same element, so it's announced politely
+    expect(live.querySelector(".moves__done svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("after a failed move: keeps the note, shows the server's message, and returns focus to the button", async () => {
