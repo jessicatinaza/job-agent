@@ -353,7 +353,8 @@ def _is_web_address(text: str) -> bool:
     """An absolute http or https URL with a host and, if given, a valid port: the
     front end's isWebAddress rule (web/src/addJob.ts). Stricter in two ways: ASCII
     control characters anywhere are refused (urlsplit silently deletes tab, CR and LF),
-    and so are forms the browser repairs, like http:example.com and https:///x."""
+    and so are forms the browser repairs, like http:example.com and https:///x. A host
+    may not contain whitespace or a backslash, which the browser reads as a slash."""
     if any(ord(c) < 0x20 or ord(c) == 0x7F for c in text):
         return False
     try:
@@ -362,7 +363,7 @@ def _is_web_address(text: str) -> bool:
         _ = parts.port  # raises ValueError for a port that isn't a number in range
     except ValueError:  # also an unbalanced IPv6 bracket, e.g. "https://[bad/"
         return False
-    return parts.scheme in _WEB_SCHEMES and bool(host) and not any(c.isspace() for c in host)
+    return parts.scheme in _WEB_SCHEMES and bool(host) and not any(c.isspace() or c == "\\" for c in host)
 
 
 def _clean_note(note: str | None) -> str | None:

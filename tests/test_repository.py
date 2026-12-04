@@ -203,6 +203,8 @@ REFUSED_URLS = [
     "https://",
     "mailto:a@example.com",
     "https://exa mple.com",  # whitespace in the host
+    "https://\\x",  # a backslash in the host: the browser reads it as "https:///x"
+    "https://exa\\mple.com",
     "https://example.com:99999",  # port out of range
     "https://example.com:abc",  # port not a number
     "https://exa\tmple.com",  # urlsplit alone would delete the tab and see example.com
