@@ -4,6 +4,30 @@ Small items noted between sessions so nothing is forgotten. Remove an item in th
 commit that does it. The plan for each stage is in `CLAUDE.md` (Project status) and
 the design is in `docs/DESIGN.md`.
 
+## Stage 7c (paused)
+
+Paused after the "Show less" focus fix (5e42085). What's left, in order, each its own
+commit:
+
+1. **Shared CSS test helpers.** Move `rule()` and `value()` from add-form-layout.test.ts
+   and JobDetails.test.tsx into `src/test/css.ts`; refactor only, all tests unchanged.
+   `styles/focus.test.ts` has a different `rule()` (one exact selector list) and keeps it.
+2. **Overflow fixes.** `overflow-wrap: anywhere` on the panel's company, title and meta
+   line and on the card title, so an unbroken 200-character name can't widen the page;
+   one board column below 312px (two from 312px). One CSS-source test each, and
+   DESIGN.md's layout line gains "one column on the narrowest screens".
+3. **Keyboard walkthrough and one measurement pass** in headless Chrome: focus order and
+   visible focus, then target sizes, text spacing, landmarks and headings, and
+   input-border contrast. Report findings first; fix only the ones chosen.
+4. **Browser checks in the repo.** Commit the clamp and overflow checks as they are into
+   `web/scripts/browser-checks/` with a short README (how to run them, the jobs.db
+   guard). The other audit scripts are not planned.
+5. **`docs/PARITY.md`**: one table against the Streamlit dashboard (works / differs /
+   missing, with gaps marked for the removal decision), and a short note on how each
+   check was run, including one line on reduced motion (the only transition is already
+   gated).
+6. **CLAUDE.md status update.**
+
 ## Polish
 
 - **Funnel legend repeats the column headers.** The legend under the funnel bar shows
@@ -15,8 +39,6 @@ the design is in `docs/DESIGN.md`.
 - **Card meta wraps at six columns.** At ~153px wide, salary ranges wrap mid-range
   ('$50K–' / '$60K') and long company names are cut. Consider putting the age on its
   own line or a shorter salary format on cards.
-- **Shared CSS test helpers.** Share the CSS-source test helpers (rule, value) between
-  add-form-layout.test.ts and JobDetails.test.tsx in src/test/css.ts.
 - **Duplicate-key guard.** Fail any test where React logs 'Encountered two children with the
   same key', in src/test/setup.ts, with a positive control; own commit.
 
@@ -89,10 +111,6 @@ the design is in `docs/DESIGN.md`.
 
 ## Before publishing
 
-- **Browser checks in the repo.** The headless-Chrome checks (hover, form overflow,
-  posting link, keyboard walkthrough, contrast, reflow) live in a session scratchpad
-  because they need a running server and Chrome. Move them into `web/scripts/` with a
-  README if CI is ever set up.
 - **Path traversal, by hand.** Run
   `curl --path-as-is http://127.0.0.1:8765/../../etc/passwd` once against a real build
   (the placeholder page hid it before). It should return the JSON 404, never file
