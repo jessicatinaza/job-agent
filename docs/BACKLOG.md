@@ -112,13 +112,3 @@ commit:
   Notes.
 - **Filters in the URL (maybe later).** Keep the active tile and search in the URL, so a
   reload or a bookmarked link keeps them. Today a reload starts unfiltered.
-
-## Before publishing
-
-- **Path traversal, by hand.** Run
-  `curl --path-as-is http://127.0.0.1:8765/../../etc/passwd` once against a real build
-  (the placeholder page hid it before). It should return the JSON 404, never file
-  contents.
-- **History audit.** Audit the full git history for secrets and personal data before
-  the repo is ever made public or pushed. Do not push or change visibility without
-  the user's explicit approval.
