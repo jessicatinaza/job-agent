@@ -19,9 +19,13 @@ commit:
 3. **Keyboard walkthrough and one measurement pass** in headless Chrome: focus order and
    visible focus, then target sizes, text spacing, landmarks and headings, and
    input-border contrast. Report findings first; fix only the ones chosen.
-4. **Browser checks in the repo.** Commit the clamp and overflow checks as they are into
+4. **Browser checks in the repo.** Rebuild the clamp and overflow browser checks (the
+   originals lived in session scratchpads that no longer exist), then commit them into
    `web/scripts/browser-checks/` with a short README (how to run them, the jobs.db
-   guard). The other audit scripts are not planned.
+   guard). They covered: the 6-line clamp, its button's name, Enter and Space, the
+   resize remeasure and the "Show less" focus case; and no sideways scrolling at 320,
+   390, 720, 1100 and 1440px with the worst-case job. The other audit scripts are not
+   planned.
 5. **`docs/PARITY.md`**: one table against the Streamlit dashboard (works / differs /
    missing, with gaps marked for the removal decision), and a short note on how each
    check was run, including one line on reduced motion (the only transition is already
