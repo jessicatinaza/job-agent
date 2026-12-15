@@ -37,7 +37,7 @@ const NEW_ID = 3; // the id the fake server gives an added job
 const SERVER_JOBS: Job[] = [
   ...JOBS, // 1 Northwind Labs and 2 Bluefin Studio: Found, never applied
   makeJob({ id: 11, company: "Pinecone Health", status: "interview" }),
-  makeJob({ id: 12, company: "Harbor Freight Co", title: "Partner Manager", status: "rejected" }),
+  makeJob({ id: 12, company: "Harborlight Supply", title: "Partner Manager", status: "rejected" }),
   makeJob({ id: 13, company: "Copperleaf Partners", status: "offer" }),
 ];
 const EVER: Record<number, Status[]> = {
@@ -433,7 +433,7 @@ describe("App", () => {
     await screen.findByRole("button", { name: /Northwind Labs/ }); // the board has loaded
     fireEvent.change(searchbox(), { target: { value: "partner" } }); // a title in Closed, a company in Offer
     expect(bar()).toBe('Showing 2 roles, matching "partner".');
-    expect(within(screen.getByRole("region", { name: "Closed" })).getByRole("button", { name: /Harbor Freight Co/ })).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Closed" })).getByRole("button", { name: /Harborlight Supply/ })).toBeTruthy();
     expect(within(screen.getByRole("region", { name: /^Offer/ })).getByRole("button", { name: /Copperleaf Partners/ })).toBeTruthy();
   });
 

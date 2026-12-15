@@ -8,7 +8,7 @@ const JOBS = [
   makeJob({ id: 1, company: "Northwind Labs", status: "found", work_arrangement: "remote", salary_min: 50_000, salary_max: 65_000 }),
   makeJob({ id: 2, company: "Bluefin Studio", status: "found" }),
   makeJob({ id: 3, company: "Pinecone Health", status: "interview" }),
-  makeJob({ id: 4, company: "Harbor Freight Co", status: "rejected" }),
+  makeJob({ id: 4, company: "Harborlight Supply", status: "rejected" }),
 ];
 // Deliberately not the card counts: the headers must show the API's numbers.
 const COUNTS = counts({ found: 9, interview: 5, rejected: 1 });
@@ -33,7 +33,7 @@ describe("Board", () => {
     ]);
     expect(within(column("Interview")).getByRole("button").textContent).toContain("Pinecone Health");
     const closed = within(column("Closed")).getByRole("button");
-    expect(closed.textContent).toContain("Harbor Freight Co");
+    expect(closed.textContent).toContain("Harborlight Supply");
     expect(closed.textContent).toContain("Rejected");
   });
 
