@@ -134,6 +134,7 @@ Display these from API responses. Do not recompute them from the job list in the
 - Use real `<button>`, `<input>` with an `aria-label` or `<label>`, and `<a>` for links. No clickable divs.
 - Icon-only controls get an `aria-label`; decorative SVGs get `aria-hidden="true"`.
 - Text contrast 4.5:1 minimum, including small gray labels.
+- Forced colors (e.g. Windows High Contrast): the selected card, the selected Closed item and the pressed stat tile get a `Highlight` border, and the tile's check icon uses `CanvasText`, so selection never depends on the accent alone.
 
 ## Reserved for later (resume features)
 

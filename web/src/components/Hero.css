@@ -78,6 +78,19 @@
   color: var(--accent);
 }
 
+/* Forced colors (e.g. Windows High Contrast) replace the active tile's accent border and tint.
+   The check icon would keep its lime (inline SVG keeps the page's color), which can vanish on
+   a light high-contrast theme. Highlight and CanvasText are the person's own colors. */
+@media (forced-colors: active) {
+  .stat-tile[aria-pressed="true"] {
+    border-color: Highlight;
+  }
+
+  .stat-tile__label .icon {
+    color: CanvasText;
+  }
+}
+
 .stat-tile__value {
   margin-top: 4px;
   font-family: var(--font-display);

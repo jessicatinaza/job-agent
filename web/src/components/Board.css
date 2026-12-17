@@ -116,6 +116,16 @@
   background: var(--selected-bg);
 }
 
+/* Forced colors (e.g. Windows High Contrast) replace the accent border and tint, so the
+   selected item would look like every other. System colors are kept in that mode, and
+   Highlight is the person's own "selected" color. */
+@media (forced-colors: active) {
+  .job-card[aria-pressed="true"],
+  .closed-item[aria-pressed="true"] {
+    border-color: Highlight;
+  }
+}
+
 .job-card {
   display: flex;
   flex-direction: column;
