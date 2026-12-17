@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { rule, value } from "../test/css";
 import { makeJob, WORST_CASE } from "../test/fixtures";
 import detailsCss from "./JobDetails.css?raw";
 import { JobDetails } from "./JobDetails";
@@ -62,16 +63,6 @@ describe("JobDetails", () => {
 
 // jsdom has no layout, so these check the CSS that does the work. The real-browser check
 // confirms what it looks like.
-function rule(css: string, selector: string): string {
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = css.match(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`));
-  if (!match) throw new Error(`couldn't find the rule for ${selector}`);
-  return match[1]!;
-}
-function value(declarations: string, property: string): string | null {
-  const plain = declarations.replace(/\/\*[\s\S]*?\*\//g, "");
-  return plain.match(new RegExp(`(?:^|[;\\s])${property}:\\s*([^;]+);`))?.[1]!.trim() ?? null;
-}
 const CLAMP_RECIPE = {
   display: "-webkit-box",
   "-webkit-box-orient": "vertical",
