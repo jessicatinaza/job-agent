@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { rule, value } from "../test/css";
 import { counts, makeJob, NOW } from "../test/fixtures";
+import boardCss from "./Board.css?raw";
 import { Board } from "./Board";
 
 const JOBS = [
@@ -85,5 +87,13 @@ describe("Board", () => {
     expect(pressed.map((b) => b.textContent)).toEqual([expect.stringContaining("Pinecone Health")]);
     fireEvent.click(within(column("Closed")).getByRole("button"));
     expect(onSelect).toHaveBeenCalledWith(4);
+  });
+});
+
+// jsdom has no layout, so this checks the CSS; the scratchpad overflow check confirms it
+// in a real browser.
+describe("Board CSS", () => {
+  it("wraps a long unbroken word in a card title within its two lines", () => {
+    expect(value(rule(boardCss, ".job-card__title"), "overflow-wrap")).toBe("anywhere");
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import appCss from "../App.css?raw";
 import boardCss from "../components/Board.css?raw";
+import { rule, value } from "../test/css";
 import tokensCss from "./tokens.css?raw";
 
 /** The first captured number of `pattern` in `css`; fails loudly if the CSS changed shape. */
@@ -11,7 +12,9 @@ function num(css: string, pattern: RegExp, what: string): number {
   return Number(match[1]);
 }
 
-const COLUMN_MIN = num(boardCss, /\.board__columns\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\((\d+)px/, "the base column minimum");
+// The first `repeat(n, minmax(Npx …))` in any .board__columns rule; every @container rule must
+// use the same minimum (checked below).
+const COLUMN_MIN = num(boardCss, /\.board__columns\s*\{[^}]*grid-template-columns:\s*repeat\(\d+,\s*minmax\((\d+)px/, "the column minimum");
 const COLUMN_GAP = num(boardCss, /\.board__columns\s*\{[^}]*column-gap:\s*(\d+)px/, "column-gap");
 const PANEL_MAX = num(appCss, /\.workspace\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*minmax\(\d+px,\s*(\d+)px\)/, "the panel's maximum");
 const WORKSPACE_GAP = num(appCss, /\.workspace\s*\{[^}]*\sgap:\s*(\d+)px/, "the workspace gap");
@@ -37,11 +40,16 @@ describe("board layout arithmetic (jsdom has no layout, so this checks the numbe
     ]);
   });
 
-  it("switches to 3 and 6 columns exactly where they fit, with the same column minimum", () => {
+  it("switches to 2, 3 and 6 columns exactly where they fit, with the same column minimum", () => {
     expect(rules).toEqual([
+      { width: needs(2), count: 2, min: COLUMN_MIN },
       { width: needs(3), count: 3, min: COLUMN_MIN },
       { width: needs(6), count: 6, min: COLUMN_MIN },
     ]);
+  });
+
+  it("is one column that can shrink to any width below the 2-column width", () => {
+    expect(value(rule(boardCss, ".board__columns"), "grid-template-columns")).toBe("minmax(0, 1fr)");
   });
 
   it("fits six columns in one row beside the panel at the page cap", () => {

@@ -2,7 +2,9 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, type ApiClient, type JobDetail } from "../api/client";
+import { rule, value } from "../test/css";
 import { change, detailFor, makeJob } from "../test/fixtures";
+import panelCss from "./DetailPanel.css?raw";
 import { DetailPanel, Timeline } from "./DetailPanel";
 
 const HISTORY = Object.freeze([
@@ -255,4 +257,15 @@ describe("DetailPanel", () => {
     expect(document.activeElement).not.toBe(heading);
     expect(onFocusHandled).not.toHaveBeenCalled();
   });
+});
+
+// jsdom has no layout, so this checks the CSS; the scratchpad overflow check confirms it
+// in a real browser.
+describe("DetailPanel CSS", () => {
+  it.each([".panel__company", ".panel__title", ".panel__meta"])(
+    "wraps a long unbroken word in %s instead of widening the page",
+    (selector) => {
+      expect(value(rule(panelCss, selector), "overflow-wrap")).toBe("anywhere");
+    },
+  );
 });

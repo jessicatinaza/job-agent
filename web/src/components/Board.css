@@ -7,11 +7,11 @@
 }
 
 /* n columns need n × 150px + (n − 1) × 12px: 2 → 312, 3 → 474, 6 → 960. The @container
-   thresholds below must match; styles/board-layout.test.ts checks them. Horizontal
-   scrolling is a last resort for a board narrower than 312px. */
+   thresholds below must match; styles/board-layout.test.ts checks them. Below 312px the
+   board is one column that narrows with the screen. */
 .board__columns {
   display: grid;
-  grid-template-columns: repeat(2, minmax(150px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   column-gap: 12px;
   row-gap: 24px; /* between rows of columns, when they wrap */
   overflow-x: auto;
@@ -19,6 +19,12 @@
      margin keeps the columns where they were. */
   margin: -4px -4px 0;
   padding: 4px;
+}
+
+@container board (min-width: 312px) {
+  .board__columns {
+    grid-template-columns: repeat(2, minmax(150px, 1fr));
+  }
 }
 
 @container board (min-width: 474px) {
@@ -136,6 +142,7 @@
 .job-card__title {
   display: -webkit-box;
   overflow: hidden;
+  overflow-wrap: anywhere; /* a long unbroken word wraps inside the two-line clamp */
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 1.4;

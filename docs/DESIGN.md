@@ -86,7 +86,7 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 2. **Hero**: kicker "Job search", headline "{n} roles in motion", one summary sentence. On the right, three stat tiles: Applied, Interviews, Offers.
 3. **Funnel**: one horizontal bar, one segment per status with a nonzero count, widths proportional to counts, 4px gaps. Legend below: dot, label, count for all eight statuses.
 4. **Board and detail panel**, side by side:
-   - Board (flexible): six columns (Found, Tailored, Approved, Applied, Interview, Offer), each min 150px, in one row when the board is at least 960px wide, otherwise in rows of three (at least 474px) or two. Below it, a "Closed" row for Rejected and Skipped jobs.
+   - Board (flexible): six columns (Found, Tailored, Approved, Applied, Interview, Offer), each min 150px, in one row when the board is at least 960px wide, otherwise in rows of three (at least 474px) or two (at least 312px), and one column on the narrowest screens. Below it, a "Closed" row for Rejected and Skipped jobs.
    - Detail panel (340 to 360px, so six columns fit beside it at the 1,440px page width). At 1,100px and below it moves below the board.
 
 ## Components
@@ -129,7 +129,7 @@ Display these from API responses. Do not recompute them from the job list in the
 
 ## Responsive and accessibility
 
-- Header wraps; board columns reflow from six to three to two per row as the board narrows; detail panel stacks under the board at 1,100px and below.
+- Header wraps; board columns reflow from six to three to two per row as the board narrows, and to one column on the narrowest screens; detail panel stacks under the board at 1,100px and below.
 - Use real `<button>`, `<input>` with an `aria-label` or `<label>`, and `<a>` for links. No clickable divs.
 - Icon-only controls get an `aria-label`; decorative SVGs get `aria-hidden="true"`.
 - Text contrast 4.5:1 minimum, including small gray labels.
