@@ -8,14 +8,10 @@ the design is in `docs/DESIGN.md`.
 
 Paused after the "Show less" focus fix (5e42085). Done since: the shared CSS test helpers
 (8ad03be), the overflow fixes (8b680f1), the keyboard and measurement pass with its
-field-border (d2189de) and forced-colors (dc63477) fixes, and the browser checks
-(`web/scripts/browser-checks/`). What's left, in order, each its own commit:
+field-border (d2189de) and forced-colors (dc63477) fixes, the browser checks
+(`web/scripts/browser-checks/`) and the parity check (`docs/PARITY.md`). What's left:
 
-1. **`docs/PARITY.md`**: one table against the Streamlit dashboard (works / differs /
-   missing, with gaps marked for the removal decision), and a short note on how each
-   check was run, including one line on reduced motion (the only transition is already
-   gated).
-2. **CLAUDE.md status update.**
+1. **CLAUDE.md status update.**
 
 ## Polish
 
