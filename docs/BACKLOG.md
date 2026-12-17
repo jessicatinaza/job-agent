@@ -6,37 +6,26 @@ the design is in `docs/DESIGN.md`.
 
 ## Stage 7c (paused)
 
-Paused after the "Show less" focus fix (5e42085). What's left, in order, each its own
-commit:
+Paused after the "Show less" focus fix (5e42085). Steps 1-3 are done: the shared CSS
+test helpers (8ad03be), the overflow fixes (8b680f1), and the keyboard and measurement
+pass, with its field-border (d2189de) and forced-colors (dc63477) fixes. What's left, in
+order, each its own commit:
 
-1. **Shared CSS test helpers.** Move `rule()` and `value()` from add-form-layout.test.ts
-   and JobDetails.test.tsx into `src/test/css.ts`; refactor only, all tests unchanged.
-   `styles/focus.test.ts` has a different `rule()` (one exact selector list) and keeps it.
-2. **Overflow fixes.** `overflow-wrap: anywhere` on the panel's company, title and meta
-   line and on the card title, so an unbroken 200-character name can't widen the page;
-   one board column below 312px (two from 312px). One CSS-source test each, and
-   DESIGN.md's layout line gains "one column on the narrowest screens".
-3. **Keyboard walkthrough and one measurement pass** in headless Chrome: focus order and
-   visible focus, then target sizes, text spacing, landmarks and headings, and
-   input-border contrast. Report findings first; fix only the ones chosen.
-4. **Browser checks in the repo.** Rebuild the clamp and overflow browser checks (the
+1. **Browser checks in the repo.** Rebuild the clamp and overflow browser checks (the
    originals lived in session scratchpads that no longer exist), then commit them into
    `web/scripts/browser-checks/` with a short README (how to run them, the jobs.db
    guard). They covered: the 6-line clamp, its button's name, Enter and Space, the
    resize remeasure and the "Show less" focus case; and no sideways scrolling at 320,
    390, 720, 1100 and 1440px with the worst-case job. The other audit scripts are not
    planned.
-5. **`docs/PARITY.md`**: one table against the Streamlit dashboard (works / differs /
+2. **`docs/PARITY.md`**: one table against the Streamlit dashboard (works / differs /
    missing, with gaps marked for the removal decision), and a short note on how each
    check was run, including one line on reduced motion (the only transition is already
    gated).
-6. **CLAUDE.md status update.**
+3. **CLAUDE.md status update.**
 
 ## Polish
 
-- **Funnel legend repeats the column headers.** The legend under the funnel bar shows
-  the same labels and counts as the board's column headers. Try a quieter legend first
-  (smaller, muted text), then compare it against dropping the legend.
 - **Timeline dots alignment.** Check that the history timeline's dots line up with
   the status text next to them.
 - **Logo mark.** The bar-chart icon doesn't quite fit; try descending horizontal bars.
@@ -45,6 +34,21 @@ commit:
   own line or a shorter salary format on cards.
 - **Duplicate-key guard.** Fail any test where React logs 'Encountered two children with the
   same key', in src/test/setup.ts, with a positive control; own commit.
+- **Remove the status legend.** Remove the colored status bar and the status counts under
+  the hero, since the counts already appear in the column headers.
+
+## From the 7c accessibility pass
+
+- **Skip link (K1).** Selecting a card keeps focus on it, so reaching the panel takes up to
+  16 Tab presses with the demo data; add a "Skip to job details" link, or move focus on select.
+- **Field height (C3).** Text fields and the select are 40px tall, under the project's 44px
+  `--touch-target` (WCAG's 24px is met); raise them, or note 40px for fields in DESIGN.md.
+- **Region landmarks (M1).** 13 `region` landmarks (each column, Closed, Next moves, History…)
+  crowd the landmark list; keep names on the major sections only (Board tests use the role).
+- **Asides inside main (M2).** The job details and Add job `<aside>`s sit inside `<main>`, so
+  they aren't top-level landmarks; allowed, but moving them needs a layout change.
+- **DESIGN.md surface descriptions.** The token table gives `surface` to "inputs" and
+  `surface-inset` to "Buttons inside a panel", but every field fills with `surface-inset`.
 
 ## Deferred from stage 5
 
