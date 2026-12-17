@@ -27,7 +27,7 @@
   min-width: 0; /* inputs have an intrinsic width (~20 characters); let them shrink to the column */
   min-height: 40px;
   padding: 8px 12px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-field);
   border-radius: var(--radius-control);
   background: var(--surface-inset);
   color: var(--text);

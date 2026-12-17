@@ -46,6 +46,12 @@ describe("contrast (DESIGN.md: text 4.5:1; WCAG 1.4.11: graphics 3:1)", () => {
     expect(contrast(tokens.danger!, tokens[bg]!)).toBeGreaterThanOrEqual(4.5);
   });
 
+  // WCAG 1.4.11: a field's fill is nearly the panel's, so its border is what shows where it is.
+  it.each(["bg", "surface", "surface-inset"])("border-field on %s is at least 3:1", (bg) => {
+    expect(tokens["border-field"], "border-field").toBeDefined();
+    expect(contrast(tokens["border-field"]!, tokens[bg]!)).toBeGreaterThanOrEqual(3);
+  });
+
   it("focus-ring is not the accent (lime means selected)", () => {
     expect(tokens["focus-ring"]).not.toBe(tokens.accent);
   });

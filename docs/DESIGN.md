@@ -25,6 +25,7 @@ A dark, dense, calm job-tracker UI with one electric-lime accent. This file desc
 | border | `#262B35` | Default 1px borders |
 | border-strong | `#2B313C` | Panel buttons, chips |
 | border-hover | `#3A4252` | Card hover border |
+| border-field | `#626C7E` | Form field borders: 3:1 on every surface (WCAG 1.4.11) |
 | divider | `#1E232C` | Section dividers |
 | text | `#EDEFF3` | Primary text |
 | text-secondary | `#A9B1BF` | Titles, descriptions |
