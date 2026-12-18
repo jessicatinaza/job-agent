@@ -10,7 +10,7 @@ listed under [Roadmap](#roadmap-planned-not-built) and do not exist yet.
 
 All screenshots use the fictional demo data.
 
-![The board with the demo data: stage columns, stat tiles and the status funnel](docs/screenshots/board.png)
+![The board with the demo data: stage columns, stat tiles and the Closed row with its Rejected and Skipped counts](docs/screenshots/board.png)
 
 ![The detail panel for a selected role: status, posting link, saved details and status history](docs/screenshots/detail.png)
 

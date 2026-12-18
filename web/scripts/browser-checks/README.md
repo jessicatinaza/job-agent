@@ -119,3 +119,30 @@ wrong database, no `CHROME_PATH`, a timeout). A setup problem prints a line star
     height (C3)" in `docs/BACKLOG.md`).
   - the whole `structure` section, which is report only: Chrome lists headings in its own
     node order, so a `(skips from hN)` note there can be a false alarm.
+
+## README screenshots
+
+`screenshots.mjs` isn't a check: it captures the three images in `docs/screenshots/` from the
+fictional demo data, at 2x. It's the one script here that reads the real `data/demo.db`,
+because only that file shows the "Demo data" pill (`docs/DESIGN.md` asks for it). It refuses
+unless the server reports the demo database, never saves anything, and writes only to a
+folder you name outside the repo. It exits 0 when the three PNGs are written and 2 when it
+couldn't run.
+
+Terminals 1 and 2, at the repo root (the API on the demo database, and the current source):
+
+```sh
+JOB_AGENT_DB=data/demo.db uv run job-agent --dev
+(cd web && npm run dev)
+```
+
+Terminal 3, at the repo root:
+
+```sh
+shasum -a 256 data/demo.db                     # note it; it shouldn't change
+SHOTS=$(mktemp -d)
+CHECK_PORT=5173 node web/scripts/browser-checks/screenshots.mjs "$SHOTS"; echo "exit $?"
+shasum -a 256 data/demo.db
+```
+
+Look at the PNGs in `$SHOTS` before copying them into `docs/screenshots/`.
