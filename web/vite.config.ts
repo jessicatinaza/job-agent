@@ -24,5 +24,13 @@ export default defineConfig({
     setupFiles: ["src/test/setup.ts"],
     css: true, // process CSS instead of stubbing it, so `?raw` imports return the real file
     restoreMocks: true,
+    // Only with `npm run coverage` (vitest run --coverage); `npm test` doesn't measure.
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"], // untested files show up at 0% instead of being skipped
+      exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/api/schema.d.ts", "src/main.tsx"],
+      reporter: ["text", "html"],
+      reportsDirectory: "coverage", // web/coverage/
+    },
   },
 });

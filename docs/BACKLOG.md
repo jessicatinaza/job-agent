@@ -16,9 +16,6 @@ the design is in `docs/DESIGN.md`.
   same key', in src/test/setup.ts, with a positive control; own commit.
 - **Remove the status legend.** Remove the colored status bar and the status counts under
   the hero, since the counts already appear in the column headers.
-- **Test coverage.** Measure coverage for the back end and the dashboard (for example
-  pytest-cov and @vitest/coverage-v8). Check what's already installed first, and propose
-  the dev dependencies, config and commands before installing anything.
 
 ## From the 7c accessibility pass
 
@@ -42,9 +39,9 @@ the design is in `docs/DESIGN.md`.
 
 ## Ideas
 
-Decided order after stage 7: the small items in Polish (remove the status legend, test
-coverage), then job finding, fit scoring, application materials, and prospecting last
-and optional. OTE and filters in the URL aren't placed yet.
+Decided order after stage 7: the small item in Polish (removing the status legend), then
+job finding, fit scoring, application materials, and prospecting last and optional. OTE
+and filters in the URL aren't placed yet.
 
 - **Job finding agent: find postings from public sources (next feature).** On demand or
   on a schedule, check a configured list of sources, pull postings that match the

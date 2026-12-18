@@ -133,6 +133,13 @@ cd web && npm test             # dashboard: components, accessibility names, CSS
 cd web && npm run typecheck    # TypeScript
 ```
 
+Test coverage is measured on request, not on every run:
+
+```sh
+uv run pytest --cov --cov-report=term-missing   # back end; --cov-report=html writes htmlcov/
+cd web && npm run coverage                       # dashboard; also writes web/coverage/index.html
+```
+
 Browser checks for layout, keyboard and contrast run by hand in headless Chrome; see
 `web/scripts/browser-checks/README.md`.
 

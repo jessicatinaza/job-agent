@@ -46,7 +46,7 @@ Note: `scripts/seed_demo.py` deleting and rebuilding `data/demo.db` (only that f
   filter the board, "3 of 9" column counts) and stage 7 (the accessibility pass and its
   fixes, the browser checks in `web/scripts/browser-checks/`, and the parity check in
   `docs/PARITY.md`).
-- Next, in this order: small items (remove the status legend, add test coverage), then
+- Next, in this order: the small item (remove the status legend), then
   job finding (filling each job's description with the full posting text), then fit
   scoring, then tailored application materials, and prospecting last and optional; see
   Ideas in `docs/BACKLOG.md`. Open for the person to decide: the gaps in `docs/PARITY.md`
@@ -92,6 +92,8 @@ Note: `scripts/seed_demo.py` deleting and rebuilding `data/demo.db` (only that f
 ## Commands
 - Install: `uv sync`
 - Tests: `uv run pytest`
+- Coverage (opt-in; plain test runs don't measure): `uv run pytest --cov --cov-report=term-missing`
+  and, from `web/`, `npm run coverage`. HTML reports go to `htmlcov/` and `web/coverage/` (both gitignored).
 - App (real data): `uv run job-agent` → http://127.0.0.1:8765
 - App (demo data): `JOB_AGENT_DB=data/demo.db uv run job-agent`
 - Front-end development: `uv run job-agent --dev` (also accepts the Vite dev server on port 5173)
