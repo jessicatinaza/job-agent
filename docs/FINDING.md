@@ -86,14 +86,14 @@ jobs are "not tracked" until their first re-check.
   unique (board_kind, board_token).
 - `board_postings`: id, company_id, external_id, title, location, url, first_seen_at,
   last_seen_at, removed_at, job_id (set to empty if the job is deleted);
-  unique (company_id, external_id).
+  unique (company_id, external_id); each job links to at most one posting.
 
 **Later:** on `jobs`, `listing_state`, `last_seen_at`, `last_checked_at`, `posting_key`
 (unique) and `url_key` (a normalized address for duplicate checks); `search_settings`;
 `find_runs` and `run_results` for run history and usage.
 
 **Migration:** each version step runs in one transaction and ends by setting
-`PRAGMA user_version`. A file database is first copied with SQLite's backup API to
+`PRAGMA user_version`. Holding the write lock, it first copies a file database to
 `data/backups/`. Tests build the old version from a frozen copy of its schema. The real
 database is migrated only after the person approves that commit, with the backup shown
 first.
