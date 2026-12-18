@@ -53,7 +53,7 @@ and prospecting last and optional. OTE and filters in the URL aren't placed yet.
   general web crawling. Until then, the Add job form covers manual entry. Shares its
   company list with the prospecting item below. Needs its own plan: source config, dedupe
   against existing jobs, tests with fake boards (no live network in tests), a way to see
-  what each run found.
+  what each run found. The agreed plan is in `docs/FINDING.md`.
 - **Fit scoring (after job finding).** An AI-assisted rating of how well each saved
   posting fits the person's criteria, from the description stored on the job: Strong,
   Maybe or Weak, each with a short reason, so the best matches are reviewed first. Advice

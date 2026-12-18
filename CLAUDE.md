@@ -47,7 +47,7 @@ Note: `scripts/seed_demo.py` deleting and rebuilding `data/demo.db` (only that f
   fixes, the browser checks in `web/scripts/browser-checks/`, and the parity check in
   `docs/PARITY.md`), then the status legend's removal (the Rejected and Skipped counts
   moved to the Closed row).
-- Next, in this order: job finding (filling each job's description with the full posting
+- Next, in this order: job finding (plan in `docs/FINDING.md`; saves each job's full posting
   text), then fit scoring, then tailored application materials, and prospecting last and
   optional; see Ideas in `docs/BACKLOG.md`. Open for the person to decide: the gaps in
   `docs/PARITY.md` (G1–G6) and whether to remove the Streamlit dashboard (ask before
