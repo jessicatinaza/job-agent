@@ -30,7 +30,7 @@ another way; a missing part is noted with its gap number) or **Missing**.
 | S5 | After an add: the form clears, the new job is selected, a success message | The form closes, filters clear, the new job is selected and its heading focused; the add is announced | Works | `App.tsx` |
 | S6 | A failed add shows the error and keeps what was typed | Errors inline beside each field; a duplicate URL offers "Show the saved role"; the draft is kept | Works | `AddJobForm.tsx` |
 | | **Counts and filters** | | | |
-| S7 | Six count cards: Tracked, Applied and Interviews (ever reached, with "N active"), Offers, Rejections, Passed | Three tiles (Applied, Interviews, Offers); the total is in the summary sentence, Rejected and Skipped in the funnel legend and the Closed row, current interviews in the Interview column (gap G6) | Differs | `Hero.tsx`, `Funnel.tsx`, `Board.tsx` |
+| S7 | Six count cards: Tracked, Applied and Interviews (ever reached, with "N active"), Offers, Rejections, Passed | Three tiles (Applied, Interviews, Offers); the total is in the summary sentence, Rejected and Skipped counted beside the Closed heading, with their jobs listed in the Closed row, current interviews in the Interview column (gap G6) | Differs | `Hero.tsx`, `Board.tsx` |
 | S8 | Each card filters the list; the active card is marked (filled, check, icon), and a card at 0 is disabled | Tiles filter the board; the pressed tile has a check and the selected look (Highlight in forced colors); a tile at 0 is dimmed | Works | `Hero.tsx`, `Hero.css` |
 | S9 | "Filter by status" dropdown, for any current status | No dropdown: each status has its own board column, and search filters by company or title | Differs | `Board.tsx`, `Header.tsx`, `filters.ts` |
 | S10 | "Showing N jobs that reached X" | "Showing N roles that reached X, matching "…"." | Works | `FilterBar.tsx`, `filters.ts` |
@@ -52,8 +52,8 @@ another way; a missing part is noted with its gap number) or **Missing**.
 ## Only in the new dashboard
 
 - A board with a column per status and counts, and a Closed row for Rejected and Skipped
-  (stored as `passed`). While filtering, column counts read "3 of 9".
-- The funnel bar and legend (`docs/BACKLOG.md` proposes removing the legend).
+  (stored as `passed`) with their counts. While filtering, column and Closed counts read
+  "3 of 9".
 - A headline with the active count, and a summary with the total, applications and the
   interview rate.
 - Search by company or title; Escape clears it.
@@ -79,7 +79,7 @@ All open: the person decides each one (add it, accept the difference, or move it
 | G3 | An "Updated" date in the list (related: "Card age" in `docs/BACKLOG.md`) | S12 | Open |
 | G4 | The time of day, the From status and a count in History | S21 | Open |
 | G5 | The From → To pair on Undo | S19 | Open |
-| G6 | Tracked, Rejections and Passed as filters (the Closed row already lists Rejected and Skipped) | S7 | Open |
+| G6 | Tracked, Rejections and Passed as filters (the Closed row lists Rejected and Skipped jobs and shows their counts) | S7 | Open |
 
 ## How it was checked
 

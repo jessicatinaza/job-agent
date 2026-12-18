@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import funnelTsx from "../components/Funnel.tsx?raw";
-
 // Every stylesheet under src/, found automatically, so new ones are checked too.
 const stylesheets = import.meta.glob<string>("../**/*.css", { query: "?raw", import: "default", eager: true });
 
@@ -19,7 +17,6 @@ const tokens = definedIn(fileNamed("tokens.css"));
 // Not design tokens: each is set in exactly one known place.
 const ELSEWHERE: Record<string, { where: string; defined: boolean }> = {
   "--status-color": { where: "styles/status.css", defined: /--status-color\s*:/.test(fileNamed("status.css")) },
-  "--count": { where: "components/Funnel.tsx", defined: /"--count"\s*:/.test(funnelTsx) },
 };
 
 /** The var() names in `css` that are neither tokens nor a known variable defined elsewhere. */

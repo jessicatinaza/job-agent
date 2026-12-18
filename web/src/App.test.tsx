@@ -115,10 +115,13 @@ afterEach(() => {
 });
 
 describe("App", () => {
-  it("renders the header, hero, funnel and board from the API", async () => {
+  it("renders the header, hero and board from the API, with no status legend", async () => {
     render(<App client={fakeClient()} />);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("4 roles in motion");
-    expect(screen.getByRole("heading", { name: "Current status" })).toBeTruthy();
+    // The status legend is gone; Rejected and Skipped are counted on the Closed row instead.
+    expect(screen.queryByRole("heading", { name: "Current status" })).toBeNull();
+    const closedCounts = screen.getByRole("list", { name: "Closed counts" });
+    expect(within(closedCounts).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Rejected1", "Skipped0"]);
     expect(screen.getByRole("region", { name: /^Found/ })).toBeTruthy();
     expect(screen.getByText("Select a role to see its history and what you can do next.")).toBeTruthy();
   });

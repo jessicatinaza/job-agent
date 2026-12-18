@@ -53,7 +53,7 @@ Chosen to differ in lightness as well as hue. Always pair with the label.
 | Rejected | `#F87171` |
 | Skipped (stored as `passed`) | `#64748B` |
 
-Define this mapping once in the front end and reuse it everywhere: board column headers, card dots, funnel bar, legend, detail panel chip, move buttons, and history timeline.
+Define this mapping once in the front end and reuse it everywhere: board column headers, card dots, Closed row counts, detail panel chip, move buttons, and history timeline.
 
 ### Typography
 
@@ -77,7 +77,7 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 ### Spacing, radius, borders
 
 - Page padding: 40px horizontal. Section gaps: 24 to 36px. Component gaps: 8, 10, 12, 16px.
-- Radius: cards and inputs and buttons 12px; panels and stat tiles 16px; pills and dots 999px; funnel segments 6px.
+- Radius: cards and inputs and buttons 12px; panels and stat tiles 16px; pills and dots 999px.
 - Borders: 1px solid `border`. Selected card: `accent` border on a `selected-bg` background.
 - Minimum touch target: 44px height for buttons and inputs.
 
@@ -85,9 +85,8 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 
 1. **Header** (wraps on narrow screens): logo mark and "Pipeline", the "Demo data" pill (only when the demo database is in use), the database file name (muted, 12px; the file name only, never a folder path; wraps if long), search input (max 420px), "Add job" primary button.
 2. **Hero**: kicker "Job search", headline "{n} roles in motion", one summary sentence. On the right, three stat tiles: Applied, Interviews, Offers.
-3. **Funnel**: one horizontal bar, one segment per status with a nonzero count, widths proportional to counts, 4px gaps. Legend below: dot, label, count for all eight statuses.
-4. **Board and detail panel**, side by side:
-   - Board (flexible): six columns (Found, Tailored, Approved, Applied, Interview, Offer), each min 150px, in one row when the board is at least 960px wide, otherwise in rows of three (at least 474px) or two (at least 312px), and one column on the narrowest screens. Below it, a "Closed" row for Rejected and Skipped jobs.
+3. **Board and detail panel**, side by side:
+   - Board (flexible): six columns (Found, Tailored, Approved, Applied, Interview, Offer), each min 150px, in one row when the board is at least 960px wide, otherwise in rows of three (at least 474px) or two (at least 312px), and one column on the narrowest screens. Below it, a "Closed" row for Rejected and Skipped jobs, with each status's count beside its heading.
    - Detail panel (340 to 360px, so six columns fit beside it at the 1,440px page width). At 1,100px and below it moves below the board.
 
 ## Components
@@ -96,7 +95,7 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 - **Stat tile:** label (12px muted), big number, hint line (11px muted: "ever reached" or "right now").
 - **Column header:** colored dot, label, count on the right; a 2px rule in the status color beneath it.
 - **Job card:** a real `<button>`. Company (one line, ellipsis), title (two lines, clamped), then a meta row: arrangement and salary on the left, age ("26d") on the right. Hover: surface-hover and border-hover. Selected: selected-bg and accent border.
-- **Closed row item:** 250px button: status dot, company and title (ellipsis), status label on the right.
+- **Closed row item:** 250px button: status dot, company and title (ellipsis), status label on the right. The "Closed" heading is followed by Rejected and Skipped, each with a status dot and the API's count (shown even at 0); while filtering, "{shown} of {count}" like the column headers. The counts sit outside the heading, so the region is named "Closed".
 - **Empty column:** dashed border box, "Nothing here".
 - **Detail panel (selected):** status chip (dot and label), company, title, meta line (arrangement, location, salary), the posting link ("View posting on {host}", opens in a new tab; saved text that isn't an http(s) address is shown as plain text, never a link), "Next moves", Undo, Details, History.
 - **Details:** section label "Details", then a list of label and value pairs: Source, Contact, Email, Notes, Description. Only fields with text are shown (empty or blank ones are left out, never "None"); with none set, there is no Details section at all. Values are plain text: line breaks are kept, long words wrap anywhere, and the email is never a link. Notes and Description are clamped to 6 lines, with a "Show more" / "Show less" text button (`aria-expanded`, named "Show more of the description") shown only when the text is actually cut off; another job's text always starts collapsed.
@@ -111,9 +110,9 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 
 - **Select:** clicking a card (or Closed item) selects it: tinted background and accent border, detail panel fills. Selection persists across moves.
 - **Next moves:** the list comes from the API, which applies `ALLOWED_TRANSITIONS`. A terminal status (Rejected, Offer, Skipped) shows "This is a final status. Use Undo to correct a mistake." instead of buttons.
-- **Move:** moves the card to the new column, appends a history entry, and refreshes counts, funnel, headline, and summary.
+- **Move:** moves the card to the new column, appends a history entry, and refreshes counts, headline, and summary.
 - **Undo:** calls the backend's undo, which deletes the newest history entry and restores the previous status. Never offered on a job with no history beyond creation.
-- **Search:** filters board cards and the Closed row by company or title, case-insensitive, as you type. While a search or tile filter is active, each column header shows how many of its cards are on screen out of the API's count ("3 of 9"); the headline, stat tiles and funnel stay global.
+- **Search:** filters board cards and the Closed row by company or title, case-insensitive, as you type. While a search or tile filter is active, each column header and Closed row count shows how many of its cards are on screen out of the API's count ("3 of 9"); the headline and stat tiles stay global.
 - **Add job:** opens a form in the detail panel's place: company and title required and the posting URL always visible; location, work arrangement, salary range, notes, source, contact name and email, and description optional, collapsed under "More details". A created job appears in Found, becomes selected, and its heading takes focus. Errors are shown inline in plain words, never as server text or a stack trace; a duplicate URL offers "Show the saved role".
 - **Errors:** every failed request shows a readable message near the action that caused it, and leaves the UI in its previous state.
 
@@ -124,7 +123,7 @@ Bundle both fonts locally (no Google Fonts requests at runtime).
 - **Offers tile:** jobs currently in Offer.
 - Tiles are toggle buttons that filter the board, one at a time; a tile at 0 is dimmed unless it's the active filter.
 - **Interview rate:** ever interviewed divided by ever applied, rounded to a whole percent.
-- **Funnel and column counts:** current status.
+- **Column and Closed row counts:** current status.
 
 Display these from API responses. Do not recompute them from the job list in the browser.
 

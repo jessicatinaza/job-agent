@@ -6,7 +6,6 @@ import { AddJobForm } from "./components/AddJobForm";
 import { Board } from "./components/Board";
 import { DetailPanel } from "./components/DetailPanel";
 import { FilterBar } from "./components/FilterBar";
-import { Funnel } from "./components/Funnel";
 import { Header } from "./components/Header";
 import { Hero } from "./components/Hero";
 import { apiReached, isFiltering, visibleJobs, type TileFilter } from "./filters";
@@ -150,7 +149,6 @@ export function App({ client = api }: { client?: Client }) {
         {load.state === "ready" && (
           <>
             <Hero summary={load.data.summary} pressedTile={request.tile} onToggleTile={toggleTile} />
-            <Funnel counts={load.data.summary.current} />
             {load.refreshError && (
               <p className="page__error" role="alert">
                 Couldn't refresh: {load.refreshError} Showing the last loaded data.

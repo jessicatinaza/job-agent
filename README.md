@@ -23,9 +23,9 @@ it hard to see what needs doing next or what changed when. Job Agent keeps every
 one local database and shows the whole search on one board:
 
 - **Board:** one column per stage (Found, Tailored, Approved, Applied, Interview, Offer),
-  plus a Closed row for Rejected and Skipped roles.
-- **Summary:** roles in motion, an Applied / Interviews / Offers tile row (each tile
-  filters the board) and a funnel bar of current stages.
+  plus a Closed row for Rejected and Skipped roles, with their counts.
+- **Summary:** roles in motion and an Applied / Interviews / Offers tile row (each tile
+  filters the board).
 - **Detail panel:** status, company, title, location and salary, a link to the posting,
   the details you saved (source, contact, notes, description) and the full status history.
 - **Next moves:** only the moves the workflow allows from the current status, each with an

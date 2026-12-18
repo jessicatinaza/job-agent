@@ -45,12 +45,13 @@ Note: `scripts/seed_demo.py` deleting and rebuilding `data/demo.db` (only that f
   (the Add job form, with duplicate-URL handling), stage 6b (search, stat tiles that
   filter the board, "3 of 9" column counts) and stage 7 (the accessibility pass and its
   fixes, the browser checks in `web/scripts/browser-checks/`, and the parity check in
-  `docs/PARITY.md`).
-- Next, in this order: the small item (remove the status legend), then
-  job finding (filling each job's description with the full posting text), then fit
-  scoring, then tailored application materials, and prospecting last and optional; see
-  Ideas in `docs/BACKLOG.md`. Open for the person to decide: the gaps in `docs/PARITY.md`
-  (G1–G6) and whether to remove the Streamlit dashboard (ask before removing it).
+  `docs/PARITY.md`), then the status legend's removal (the Rejected and Skipped counts
+  moved to the Closed row).
+- Next, in this order: job finding (filling each job's description with the full posting
+  text), then fit scoring, then tailored application materials, and prospecting last and
+  optional; see Ideas in `docs/BACKLOG.md`. Open for the person to decide: the gaps in
+  `docs/PARITY.md` (G1–G6) and whether to remove the Streamlit dashboard (ask before
+  removing it).
 - Posting URLs are checked on the server (http or https with a host).
   The design spec is `docs/DESIGN.md`; small follow-ups are in `docs/BACKLOG.md`.
 - Status colors: only in `web/src/styles/status.css` (via `data-status`); labels only in

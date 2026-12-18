@@ -14,8 +14,6 @@ the design is in `docs/DESIGN.md`.
   own line or a shorter salary format on cards.
 - **Duplicate-key guard.** Fail any test where React logs 'Encountered two children with the
   same key', in src/test/setup.ts, with a positive control; own commit.
-- **Remove the status legend.** Remove the colored status bar and the status counts under
-  the hero, since the counts already appear in the column headers.
 
 ## From the 7c accessibility pass
 
@@ -23,8 +21,9 @@ the design is in `docs/DESIGN.md`.
   16 Tab presses with the demo data; add a "Skip to job details" link, or move focus on select.
 - **Field height (C3).** Text fields and the select are 40px tall, under the project's 44px
   `--touch-target` (WCAG's 24px is met); raise them, or note 40px for fields in DESIGN.md.
-- **Region landmarks (M1).** 13 `region` landmarks (each column, Closed, Next moves, History…)
-  crowd the landmark list; keep names on the major sections only (Board tests use the role).
+- **Region landmarks (M1).** 11 `region` landmarks with a job selected (the headline, Board,
+  each column, Closed, Next moves, History; Details adds one when the job has details) crowd
+  the landmark list; keep names on the major sections only (Board tests use the role).
 - **Asides inside main (M2).** The job details and Add job `<aside>`s sit inside `<main>`, so
   they aren't top-level landmarks; allowed, but moving them needs a layout change.
 - **DESIGN.md surface descriptions.** The token table gives `surface` to "inputs" and
@@ -39,9 +38,8 @@ the design is in `docs/DESIGN.md`.
 
 ## Ideas
 
-Decided order after stage 7: the small item in Polish (removing the status legend), then
-job finding, fit scoring, application materials, and prospecting last and optional. OTE
-and filters in the URL aren't placed yet.
+Decided order after stage 7: job finding next, then fit scoring, application materials,
+and prospecting last and optional. OTE and filters in the URL aren't placed yet.
 
 - **Job finding agent: find postings from public sources (next feature).** On demand or
   on a schedule, check a configured list of sources, pull postings that match the
