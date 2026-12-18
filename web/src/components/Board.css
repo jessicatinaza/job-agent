@@ -176,6 +176,36 @@
   gap: 10px;
 }
 
+/* The "Closed" label and its Rejected / Skipped counts on one line; wraps on narrow screens. */
+.closed__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.closed__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.closed__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* .column__count pushes itself right in a column header; here it sits after its label. */
+.closed__count .column__count {
+  margin-left: 0;
+}
+
 .closed__empty {
   margin: 0;
   color: var(--text-muted);

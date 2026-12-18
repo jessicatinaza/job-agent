@@ -39,7 +39,7 @@ export function Board({ jobs, counts, now, selectedId, onSelect, filtering = fal
           />
         ))}
       </div>
-      <ClosedRow jobs={closed} selectedId={selectedId} onSelect={onSelect} filtering={filtering} />
+      <ClosedRow jobs={closed} counts={counts} selectedId={selectedId} onSelect={onSelect} filtering={filtering} />
     </section>
   );
 }
@@ -100,12 +100,35 @@ export function JobCard({ job, now, selected, onSelect }: CardProps) {
   );
 }
 
-function ClosedRow({ jobs, selectedId, onSelect, filtering }: Selection & { jobs: Job[]; filtering: boolean }) {
+type ClosedRowProps = Selection & { jobs: Job[]; counts: StatusCounts; filtering: boolean };
+
+function ClosedRow({ jobs, counts, selectedId, onSelect, filtering }: ClosedRowProps) {
   return (
     <section className="closed" aria-labelledby="closed-heading">
-      <h3 id="closed-heading" className="section-label">
-        Closed
-      </h3>
+      <div className="closed__header">
+        <h3 id="closed-heading" className="section-label">
+          Closed
+        </h3>
+        {/* The API's current counts, never recounted; while filtering, "{shown} of {count}". */}
+        <ul className="closed__counts" aria-label="Closed counts">
+          {CLOSED_STATUSES.map((status) => (
+            <li key={status} className="closed__count">
+              <StatusDot status={status} />
+              <span>{STATUS_LABEL[status]}</span>
+              <span className="column__count">
+                {filtering ? (
+                  <>
+                    {jobs.filter((job) => job.status === status).length} of {counts[status]}
+                    <span className="visually-hidden"> shown</span>
+                  </>
+                ) : (
+                  counts[status]
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
       {jobs.length === 0 ? (
         <p className="closed__empty">{filtering ? FILTER_TEXT.noClosedMatches : "Nothing closed yet"}</p>
       ) : (

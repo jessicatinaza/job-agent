@@ -19,6 +19,8 @@ const renderBoard = (selectedId: number | null = null, onSelect = vi.fn()) =>
   render(<Board jobs={JOBS} counts={COUNTS} now={NOW} selectedId={selectedId} onSelect={onSelect} />);
 
 const column = (label: string) => screen.getByRole("region", { name: new RegExp(`^${label}`) });
+// The Rejected and Skipped counts beside the Closed heading (a list, outside the heading).
+const closedCounts = () => within(column("Closed")).getByRole("list", { name: "Closed counts" });
 
 describe("Board", () => {
   it("shows six columns in order, with counts from the API summary", () => {
@@ -88,6 +90,37 @@ describe("Board", () => {
     fireEvent.click(within(column("Closed")).getByRole("button"));
     expect(onSelect).toHaveBeenCalledWith(4);
   });
+
+  it("shows Rejected and Skipped beside Closed with the API's counts, and keeps the heading 'Closed'", () => {
+    // Deliberately not the card counts: one rejected card on screen, but the API says 7.
+    render(
+      <Board jobs={JOBS} counts={counts({ found: 9, interview: 5, rejected: 7, passed: 2 })}
+        now={NOW} selectedId={null} onSelect={vi.fn()} />,
+    );
+    const items = within(closedCounts()).getAllByRole("listitem");
+    expect(items.map((li) => li.textContent)).toEqual(["Rejected7", "Skipped2"]);
+    // Each count has its status dot, colored through data-status like the column headers.
+    expect(items.map((li) => li.querySelector(".status-dot")?.getAttribute("data-status"))).toEqual(["rejected", "passed"]);
+    // The counts sit outside the heading, so the region's name stays short.
+    expect(screen.getByRole("region", { name: "Closed" })).toBeTruthy();
+  });
+
+  it("shows both closed counts even at 0, with nothing closed", () => {
+    render(<Board jobs={[]} counts={counts()} now={NOW} selectedId={null} onSelect={vi.fn()} />);
+    expect(within(closedCounts()).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Rejected0", "Skipped0"]);
+    expect(screen.getByText("Nothing closed yet")).toBeTruthy();
+  });
+
+  it("while filtering, each closed count reads the cards shown out of the API's count", () => {
+    // JOBS[0] is found and JOBS[3] is rejected: one rejected card and no skipped ones on screen.
+    render(
+      <Board jobs={[JOBS[0]!, JOBS[3]!]} counts={counts({ found: 9, rejected: 7, passed: 2 })}
+        now={NOW} selectedId={null} onSelect={vi.fn()} filtering />,
+    );
+    expect(within(closedCounts()).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Rejected1 of 7 shown", "Skipped0 of 2 shown",
+    ]);
+  });
 });
 
 // jsdom has no layout, so this checks the CSS; the scratchpad overflow check confirms it
@@ -95,5 +128,10 @@ describe("Board", () => {
 describe("Board CSS", () => {
   it("wraps a long unbroken word in a card title within its two lines", () => {
     expect(value(rule(boardCss, ".job-card__title"), "overflow-wrap")).toBe("anywhere");
+  });
+
+  it("lets the Closed heading's counts wrap instead of overflowing on narrow screens", () => {
+    expect(value(rule(boardCss, ".closed__header"), "flex-wrap")).toBe("wrap");
+    expect(value(rule(boardCss, ".closed__counts"), "flex-wrap")).toBe("wrap");
   });
 });
