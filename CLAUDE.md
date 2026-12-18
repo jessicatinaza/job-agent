@@ -3,7 +3,7 @@
 Guidance for Claude Code when working in this repository.
 
 ## Project
-Job application tracker (Python 3.12, SQLite, Streamlit): stage 1 of a human-in-the-loop job search agent.
+Job application tracker (Python 3.12, FastAPI, SQLite, React + TypeScript dashboard in `web/`): stage 1 of a human-in-the-loop job search agent.
 Later stages (finding postings, tailoring resumes, helping apply) must never submit anything without the user's explicit approval.
 This is a **public portfolio repo**.
 
@@ -42,10 +42,16 @@ Note: `scripts/seed_demo.py` deleting and rebuilding `data/demo.db` (only that f
   (`web/` scaffold, generated API types, typed client), stage 3 (header, hero, funnel),
   stage 4 (board, Closed row, job cards, read-only detail panel with history), stage 5
   (next moves with an optional note, Undo, refreshing after each change), stage 6a
-  (the Add job form, with duplicate-URL handling) and stage 6b (search, stat tiles that
-  filter the board, "3 of 9" column counts).
-- Next: stage 7, the parity check against the Streamlit dashboard and an accessibility
-  pass. Posting URLs are checked on the server (http or https with a host).
+  (the Add job form, with duplicate-URL handling), stage 6b (search, stat tiles that
+  filter the board, "3 of 9" column counts) and stage 7 (the accessibility pass and its
+  fixes, the browser checks in `web/scripts/browser-checks/`, and the parity check in
+  `docs/PARITY.md`).
+- Next, in this order: small items (remove the status legend, add test coverage), then
+  job finding (filling each job's description with the full posting text), then fit
+  scoring, then tailored application materials, and prospecting last and optional; see
+  Ideas in `docs/BACKLOG.md`. Open for the person to decide: the gaps in `docs/PARITY.md`
+  (G1–G6) and whether to remove the Streamlit dashboard (ask before removing it).
+- Posting URLs are checked on the server (http or https with a host).
   The design spec is `docs/DESIGN.md`; small follow-ups are in `docs/BACKLOG.md`.
 - Status colors: only in `web/src/styles/status.css` (via `data-status`); labels only in
   `web/src/status.ts`. `npm test` checks contrast against `tokens.css`.
@@ -98,3 +104,5 @@ Note: `scripts/seed_demo.py` deleting and rebuilding `data/demo.db` (only that f
 - Seed demo DB: `uv run python scripts/seed_demo.py`
 - Legacy Streamlit dashboard: `uv run streamlit run app/dashboard.py`
   (demo: `JOB_AGENT_DB=data/demo.db uv run streamlit run app/dashboard.py`)
+- Browser checks (run by hand in headless Chrome, on scratch copies only): see
+  `web/scripts/browser-checks/README.md`

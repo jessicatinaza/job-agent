@@ -4,15 +4,6 @@ Small items noted between sessions so nothing is forgotten. Remove an item in th
 commit that does it. The plan for each stage is in `CLAUDE.md` (Project status) and
 the design is in `docs/DESIGN.md`.
 
-## Stage 7c (paused)
-
-Paused after the "Show less" focus fix (5e42085). Done since: the shared CSS test helpers
-(8ad03be), the overflow fixes (8b680f1), the keyboard and measurement pass with its
-field-border (d2189de) and forced-colors (dc63477) fixes, the browser checks
-(`web/scripts/browser-checks/`) and the parity check (`docs/PARITY.md`). What's left:
-
-1. **CLAUDE.md status update.**
-
 ## Polish
 
 - **Timeline dots alignment.** Check that the history timeline's dots line up with
@@ -25,6 +16,9 @@ field-border (d2189de) and forced-colors (dc63477) fixes, the browser checks
   same key', in src/test/setup.ts, with a positive control; own commit.
 - **Remove the status legend.** Remove the colored status bar and the status counts under
   the hero, since the counts already appear in the column headers.
+- **Test coverage.** Measure coverage for the back end and the dashboard (for example
+  pytest-cov and @vitest/coverage-v8). Check what's already installed first, and propose
+  the dev dependencies, config and commands before installing anything.
 
 ## From the 7c accessibility pass
 
@@ -48,7 +42,30 @@ field-border (d2189de) and forced-colors (dc63477) fixes, the browser checks
 
 ## Ideas
 
-- **Application materials: tailored resume and cover letter (next feature after stage 7).**
+Decided order after stage 7: the small items in Polish (remove the status legend, test
+coverage), then job finding, fit scoring, application materials, and prospecting last
+and optional. OTE and filters in the URL aren't placed yet.
+
+- **Job finding agent: find postings from public sources (next feature).** On demand or
+  on a schedule, check a configured list of sources, pull postings that match the
+  person's criteria (role type, location, keywords), skip ones already on the board, and
+  add them as "Found", with the full posting text saved in each job's description. The
+  person still reviews every posting before anything is tailored or applied to. Sources
+  are public and allowed: company job boards on Greenhouse, Lever and Ashby (public pages
+  or public data feeds), company career pages for the person's target companies, and
+  pasted or forwarded email alerts / RSS. No scraping of sites whose terms forbid it
+  (LinkedIn, Indeed). Start small: a handful of target companies' public boards, no
+  general web crawling. Until then, the Add job form covers manual entry. Shares its
+  company list with the prospecting item below. Needs its own plan: source config, dedupe
+  against existing jobs, tests with fake boards (no live network in tests), a way to see
+  what each run found.
+- **Fit scoring (after job finding).** An AI-assisted rating of how well each saved
+  posting fits the person's criteria, from the description stored on the job: Strong,
+  Maybe or Weak, each with a short reason, so the best matches are reviewed first. Advice
+  only: it never moves, hides or deletes a job. Needs its own plan before building,
+  covering the API key (kept locally, never in the repo), cost, and what text is sent to
+  the AI service.
+- **Application materials: tailored resume and cover letter (after fit scoring).**
   One feature with three inputs: a master resume, a short "career context" note the
   person writes once (the true background behind gaps or short stints, and how they want
   it framed), and the job description stored on the job. It drafts a tailored resume and
@@ -61,20 +78,8 @@ field-border (d2189de) and forced-colors (dc63477) fixes, the browser checks
   (`docs/APPLICATION_MATERIALS.md`: prompt and guardrail design, storage with a
   migration, export), a DESIGN.md section and an approved mockup of the review screen,
   and tests with a fake model so nothing calls a real API in the test suite.
-- **Job finding agent: find postings from public sources (after application
-  materials).** On demand or on a schedule, check a configured list of sources, pull
-  postings that match the person's criteria (role type, location, keywords), skip ones
-  already on the board, and add them as "Found". The person still reviews every posting
-  before anything is tailored or applied to. Sources are public and allowed: company job
-  boards on Greenhouse, Lever and Ashby (public pages or public data feeds), company
-  career pages for the person's target companies, and pasted or forwarded email alerts /
-  RSS. No scraping of sites whose terms forbid it (LinkedIn, Indeed). Start small: a
-  handful of target companies' public boards, no general web crawling. Until then, the
-  Add job form covers manual entry. Shares its company list with the prospecting item
-  below. Needs its own plan: source config, dedupe against existing jobs, tests with
-  fake boards (no live network in tests), a way to see what each run found.
-- **Prospecting: target companies, contacts and outreach (after application
-  materials).** For any role, not only sales. Track companies the person wants to work
+- **Prospecting: target companies, contacts and outreach (last, optional).** For any
+  role, not only sales. Track companies the person wants to work
   for (status: researching, contacted, replied, referral, applying), the people at them
   (name, role, where found), and an outreach log (messages, dates, follow-up reminders).
   Drafts of outreach messages are written from the person's real background and reviewed

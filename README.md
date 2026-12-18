@@ -46,25 +46,30 @@ version every status change is made by hand.
 - Status rules, counts and history kept on the server; the dashboard displays them and
   never recalculates them.
 - A fictional demo dataset for trying it out and for screenshots.
+- An accessibility pass: keyboard flows and focus, contrast (including form field
+  borders and forced colors), reflow and target sizes, with browser checks in
+  `web/scripts/browser-checks/`.
 - An older Streamlit dashboard (`app/dashboard.py`) that is being replaced by the new
   one and will be removed once the new dashboard covers everything it does.
 
 **Planned next**
 
-- Finish the accessibility pass, which is paused (keyboard walkthrough, focus, contrast,
-  reflow and target sizes), and compare the new dashboard with the Streamlit one feature
-  by feature before the Streamlit dashboard is removed.
+- Settle the open differences between the two dashboards, listed in
+  [docs/PARITY.md](docs/PARITY.md) (for example CSV export and sorting the list), before
+  the Streamlit dashboard is removed.
 
 ### Roadmap (planned, not built)
 
+- **Finding postings:** check a configured list of public company job boards and add
+  matching postings as Found, with the full posting text saved on each, for review.
+- **Fit scoring:** rate how well each saved posting fits your criteria, as advice for
+  what to review first.
 - **Application materials:** draft a tailored resume and a short cover letter for a role
   from a master resume, a short personal "career context" note and the saved job
   description. Nothing is used until it has been reviewed, and claims that can't be
   traced to the source material are flagged.
-- **Finding postings:** check a configured list of public company job boards and add
-  matching postings as Found, for review.
-- **Prospecting:** track target companies, contacts entered by hand and an outreach log,
-  with message drafts that are only ever sent by the person.
+- **Prospecting (optional):** track target companies, contacts entered by hand and an
+  outreach log, with message drafts that are only ever sent by the person.
 - **Smaller items:** an optional on-target-earnings (OTE) field and filters kept in the URL.
 
 ## How it differs from hosted trackers and auto-apply tools
@@ -127,6 +132,9 @@ uv run pytest                  # back end: API, security checks, repository, sta
 cd web && npm test             # dashboard: components, accessibility names, CSS rules
 cd web && npm run typecheck    # TypeScript
 ```
+
+Browser checks for layout, keyboard and contrast run by hand in headless Chrome; see
+`web/scripts/browser-checks/README.md`.
 
 The API contract (`web/openapi.json`) is generated from the back end's schemas, and the
 dashboard's types are generated from it. A test fails if the contract is out of date;
