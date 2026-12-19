@@ -33,6 +33,14 @@ class WorkArrangement(StrEnum):
     ONSITE = "onsite"
 
 
+class BoardKind(StrEnum):
+    """Which public job board a watched company uses. Values are what's stored in SQLite."""
+
+    GREENHOUSE = "greenhouse"
+    LEVER = "lever"
+    ASHBY = "ashby"
+
+
 # Which statuses each status may move to. Anything not listed is rejected.
 # Safety properties (checked by tests):
 #   - APPLIED is reachable only from APPROVED, so nothing (the dashboard or a
@@ -115,6 +123,18 @@ class NothingToUndoError(TrackerError):
         self.job_id = job_id
 
 
+class CompanyNotFoundError(TrackerError):
+    def __init__(self, company_id: int) -> None:
+        super().__init__(f"No watched company with id {company_id}")
+        self.company_id = company_id
+
+
+class PostingNotFoundError(TrackerError):
+    def __init__(self, posting_id: int) -> None:
+        super().__init__(f"No board posting with id {posting_id}")
+        self.posting_id = posting_id
+
+
 # --- Records ----------------------------------------------------------------
 
 @dataclass(frozen=True, slots=True)
@@ -149,3 +169,60 @@ class StatusChange:
     to_status: Status
     changed_at: datetime
     note: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class WatchedCompany:
+    """A company whose public job board is watched (`watched_companies`), with counts from
+    its postings. Datetimes are aware UTC."""
+
+    id: int
+    name: str
+    board_kind: BoardKind
+    board_token: str
+    created_at: datetime
+    careers_url: str | None = None
+    last_checked_at: datetime | None = None      # the last successful check
+    last_check_error: str | None = None          # why the latest check failed, until one succeeds
+    empty_checks: int = 0                        # empty feeds in a row (the outage guard)
+    open_postings: int = 0                       # postings still listed
+    new_postings: int = 0                        # listed postings first seen in the last check
+    last_first_seen_at: datetime | None = None   # the newest "first seen" among its postings
+
+
+@dataclass(frozen=True, slots=True)
+class BoardPosting:
+    """One posting on a watched company's board (`board_postings`). Datetimes are aware UTC."""
+
+    id: int
+    company_id: int
+    external_id: str
+    title: str
+    first_seen_at: datetime
+    last_seen_at: datetime
+    location: str | None = None
+    url: str | None = None
+    removed_at: datetime | None = None   # when it left the feed ("No longer listed")
+    job_id: int | None = None            # the job it was added to the board as
+    is_new: bool = False                 # first seen in the company's last successful check
+
+
+@dataclass(frozen=True, slots=True)
+class SeenPosting:
+    """One posting as a board's feed lists it: what `record_check` is given."""
+
+    external_id: str
+    title: str
+    location: str | None = None
+    url: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class CheckResult:
+    """What one successful check found."""
+
+    new: int
+    still_listed: int
+    returned: int
+    removed: int
+    held_back: bool  # removals withheld because the feed came back empty (the outage guard)
