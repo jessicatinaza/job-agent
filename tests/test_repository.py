@@ -248,7 +248,7 @@ def legacy_job(conn, clock, monkeypatch: pytest.MonkeyPatch, url: str) -> Job:
     """A row saved before the URL check existed. The check is off only for this add,
     so the test needs no SQL."""
     with monkeypatch.context() as m:
-        m.setattr(repo, "_is_web_address", lambda _text: True)
+        m.setattr(repo, "is_web_address", lambda _text: True)
         return make_job(conn, clock, url=url)
 
 

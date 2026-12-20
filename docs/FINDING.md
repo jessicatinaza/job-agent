@@ -40,13 +40,19 @@ cookies, CAPTCHA solving or a headless browser.
   read once to confirm ("Greenhouse · 23 open roles") before the company is saved. A
   custom careers page can later be checked once, on request, for links to those boards;
   otherwise the company shows "Board not supported: check by hand".
+- **Greenhouse feed (trial fetches, 2026-12-19):** the list endpoint returns the whole
+  board in one response, with `meta.total`. Links can be on the company's own domain
+  (`…/jobs/search?gh_jid=…`), which doesn't name the token, so the form also takes the
+  token itself. An unknown token gets 404 with `{"status":404,"error":"Job not found"}`.
+  A single job includes `content`, its HTML escaped once as entities.
 - **Each check** compares the feed with the last snapshot: new posting ids are saved as
   New, ones still there get a new "last seen", missing ones get `removed_at` ("No longer
   listed"), and ones that come back are cleared.
 - **Outage guard:** a failed check marks nothing removed, and an empty feed marks
   nothing removed until a second check in a row is also empty.
 - **Last posted:** the newest date the feed gives, else the newest "first seen"
-  (labelled as such).
+  (labelled as such). Greenhouse's list gives `first_published`; slice 1 still shows
+  first seen, and storing the date waits for a later migration.
 - **Adding:** in the first slice, each posting has "Add to board", which makes a Found job
   with the full posting text. With constraints, matching postings are added
   automatically and the rest stay in the company view.
@@ -113,6 +119,14 @@ first.
 
 - Only the boards' public posting APIs and pages a person or a search pointed to. Each
   vendor's terms are confirmed and noted here before that source is built.
+- Greenhouse (checked 2026-12-19): the Job Board API's GET endpoints are documented as
+  public, with no authentication; the only stated limit is "Requests may be rate limited
+  for security and traffic reasons." `robots.txt` on boards-api.greenhouse.io disallows
+  only `/embed/`. greenhouse.com/legal links no website, API or job-board terms for the
+  public (its "Terms of service" link leads back to that page), and its subscription
+  agreement covers paying customers only. No published document addresses programmatic
+  access or reuse of posting data, so this source is built on the public API with the
+  limits below.
 - `robots.txt` is honored for every fetch, cached for each host for a day.
 - An honest, generic User-Agent (`job-agent/0.x (personal job tracker)`), with no name
   or email.
@@ -167,6 +181,6 @@ search terms pass from Anthropic to its search provider.
 
 ## Unverified until the trial
 
-Greenhouse, Lever and Ashby endpoints, fields and terms; Anthropic model ids, prices and
-the per-search fee; the web search tool version, `allowed_domains` behavior, and whether
-structured output works with web search.
+Lever and Ashby endpoints, fields and terms (Greenhouse was checked; see above);
+Anthropic model ids, prices and the per-search fee; the web search tool version,
+`allowed_domains` behavior, and whether structured output works with web search.

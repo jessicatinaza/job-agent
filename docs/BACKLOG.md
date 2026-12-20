@@ -60,6 +60,8 @@ and prospecting last and optional. OTE and filters in the URL aren't placed yet.
   only: it never moves, hides or deletes a job. Needs its own plan before building,
   covering the API key (kept locally, never in the repo), cost, and what text is sent to
   the AI service.
+  Scoring runs the same way for company watch postings and AI role search results, so a
+  job's score never depends on which source found it.
 - **Application materials: tailored resume and cover letter (after fit scoring).**
   One feature with three inputs: a master resume, a short "career context" note the
   person writes once (the true background behind gaps or short stints, and how they want

@@ -561,7 +561,7 @@ def _optional_web_address(value: Any, name: str) -> str | None:
     """Like _optional_text, but a value must pass the posting-URL rule. The refused text
     isn't repeated in the message (see URL_RULE)."""
     text = _optional_text(value, name)
-    if text is not None and not _is_web_address(text):
+    if text is not None and not is_web_address(text):
         raise InvalidWatchDataError(f"{name} must be a full web address starting with http:// or https://")
     return text
 
@@ -687,13 +687,13 @@ def _clean_value(name: str, value: Any) -> Any:
         if name in REQUIRED_FIELDS:
             raise InvalidJobDataError(f"{name} is required")
         return None
-    if name == "url" and not _is_web_address(value):
+    if name == "url" and not is_web_address(value):
         raise InvalidJobDataError(URL_RULE)
     # Stored exactly as typed (only trimmed): duplicate URLs match on the exact text.
     return value
 
 
-def _is_web_address(text: str) -> bool:
+def is_web_address(text: str) -> bool:
     """An absolute http or https URL with a host and, if given, a valid port: the
     front end's isWebAddress rule (web/src/addJob.ts). Stricter in two ways: ASCII
     control characters anywhere are refused (urlsplit silently deletes tab, CR and LF),
