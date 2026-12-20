@@ -127,18 +127,24 @@ first.
   agreement covers paying customers only. No published document addresses programmatic
   access or reuse of posting data, so this source is built on the public API with the
   limits below.
+- Blocked sites are refused by the fetcher itself (`BLOCKED_SITES` in
+  `finding/fetch.py`) for every address, redirect and `robots.txt` request: a host
+  is refused if any part of its name is linkedin, indeed, glassdoor or ziprecruiter,
+  which covers country domains too. The list grows only by a code change with a
+  test; it isn't a setting.
 - `robots.txt` is honored for every fetch, cached for each host for a day.
 - An honest, generic User-Agent (`job-agent/0.x (personal job tracker)`), with no name
   or email.
-- One request at a time per host, at least a second apart; `Retry-After` and backoff on
-  429 or 503; 10-second timeouts and a 2 MB cap; checks on demand only.
+- One request at a time in the whole app, at least a second apart per host;
+  `Retry-After` and backoff on 429 or 503; 10-second timeouts and a 2 MB cap; checks on
+  demand only.
 
 ## Security
 
 - All outside requests are made by the server; the browser's CSP stays `'self'`.
-- Outbound guard: http(s) on ports 80 and 443 only, public addresses only (no loopback,
-  private or link-local), no IP-address hosts, the connection goes to the address that
-  was checked, and every redirect is re-checked (at most 3).
+- Outbound guard: http(s) on the scheme's own port (80 or 443) only, public addresses
+  only (no loopback, private or link-local), no IP-address hosts, the connection goes to
+  the address that was checked, and every redirect is re-checked (at most 3).
 - Fetched text is stripped of HTML, capped, stored and shown as plain text.
 - **API key:** `ANTHROPIC_API_KEY` or an `ant auth login` profile, never entered in the
   UI, stored in the database, returned by the API or logged. `/api/session` reports only
