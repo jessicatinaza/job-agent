@@ -19,6 +19,13 @@ export type StatusChange = Schemas["StatusChangeOut"];
 export type WorkArrangement = Schemas["WorkArrangement"];
 export type StatusUpdate = Schemas["StatusUpdate"];
 export type JobCreate = Schemas["JobCreate"];
+export type BoardKind = Schemas["BoardKind"];
+export type Company = Schemas["CompanyOut"];
+export type CompanyCreate = Schemas["CompanyCreate"];
+export type BoardPreviewRequest = Schemas["BoardPreviewRequest"];
+export type BoardPreview = Schemas["BoardPreviewOut"];
+export type CheckResult = Schemas["CheckResultOut"];
+export type Posting = Schemas["PostingOut"];
 
 export const TOKEN_HEADER = "X-Job-Agent-Token";
 const SAFE_METHODS = new Set(["GET", "HEAD"]);
@@ -112,6 +119,15 @@ export function createClient(fetchImpl: typeof fetch = (...args) => fetch(...arg
       send<Job>("POST", `/api/jobs/${id}/status`, { status, note } satisfies StatusUpdate),
     undoJob: (id: number) => send<Job>("POST", `/api/jobs/${id}/undo`),
     addJob: (fields: JobCreate) => send<Job>("POST", "/api/jobs", fields),
+    // Company watch. The POSTs that read a job board (preview, check, add to board) can fail
+    // with 502 source_error; adding a posting the board dropped fails with 409 no_longer_listed.
+    getCompanies: () => send<Company[]>("GET", "/api/companies"),
+    previewBoard: (board_kind: BoardKind, board: string) =>
+      send<BoardPreview>("POST", "/api/companies/preview", { board_kind, board } satisfies BoardPreviewRequest),
+    addCompany: (fields: CompanyCreate) => send<Company>("POST", "/api/companies", fields),
+    checkCompany: (id: number) => send<CheckResult>("POST", `/api/companies/${id}/check`),
+    getPostings: (companyId: number) => send<Posting[]>("GET", `/api/companies/${companyId}/postings`),
+    addPostingToBoard: (postingId: number) => send<Job>("POST", `/api/postings/${postingId}/add`),
     get: <T>(path: string) => send<T>("GET", path),
     post: <T>(path: string, body?: unknown) => send<T>("POST", path, body),
   };

@@ -157,3 +157,95 @@ describe("API client", () => {
     await expect(client.getSession()).resolves.toEqual(SESSION);
   });
 });
+
+describe("API client: company watch", () => {
+  /** The calls a client made, without the session fetch. */
+  const apiCalls = (f: ReturnType<typeof fakeFetch>) =>
+    f.mock.calls.filter(([p]) => String(p) !== "/api/session");
+
+  it("lists companies and a company's postings with GETs, no token and no session fetch", async () => {
+    const fetch = fakeFetch(() => json(200, []));
+    const client = createClient(fetch);
+    await client.getCompanies();
+    await client.getPostings(3);
+    expect(calls(fetch)).toEqual(["/api/companies", "/api/companies/3/postings"]);
+    for (const [, init] of fetch.mock.calls) {
+      expect(init!.method).toBe("GET");
+      expect(headersOf(init!)).not.toHaveProperty(TOKEN_HEADER);
+    }
+  });
+
+  it("sends the session token on all four POSTs", async () => {
+    const fetch = fakeFetch(() => json(200, {}));
+    const client = createClient(fetch);
+    await client.previewBoard("greenhouse", "acmerobotics");
+    await client.addCompany({ name: "Acme Robotics", board_kind: "greenhouse", board: "acmerobotics" });
+    await client.checkCompany(3);
+    await client.addPostingToBoard(12);
+    const posts = apiCalls(fetch);
+    expect(posts.map(([p]) => String(p))).toEqual([
+      "/api/companies/preview",
+      "/api/companies",
+      "/api/companies/3/check",
+      "/api/postings/12/add",
+    ]);
+    for (const [, init] of posts) {
+      expect(init!.method).toBe("POST");
+      expect(headersOf(init!)[TOKEN_HEADER]).toBe(SESSION.token);
+    }
+  });
+
+  it("previews a board with {board_kind, board} as JSON", async () => {
+    const fetch = fakeFetch(() => json(200, { board_kind: "greenhouse", board_token: "acmerobotics", open_postings: 23 }));
+    await createClient(fetch).previewBoard("greenhouse", "https://boards.greenhouse.io/acmerobotics");
+    const [, init] = apiCalls(fetch)[0]!;
+    expect(headersOf(init!)["Content-Type"]).toBe("application/json");
+    expect(JSON.parse(String(init!.body))).toEqual({
+      board_kind: "greenhouse",
+      board: "https://boards.greenhouse.io/acmerobotics",
+    });
+  });
+
+  it("adds a company with the given fields as JSON", async () => {
+    const fetch = fakeFetch(() => json(201, { id: 3 }));
+    const fields = {
+      name: "Acme Robotics",
+      board_kind: "greenhouse",
+      board: "acmerobotics",
+      careers_url: "https://example.com/careers",
+    } as const;
+    await createClient(fetch).addCompany(fields);
+    const [, init] = apiCalls(fetch)[0]!;
+    expect(headersOf(init!)["Content-Type"]).toBe("application/json");
+    expect(JSON.parse(String(init!.body))).toEqual(fields);
+  });
+
+  it("checks a company and adds a posting to the board with no body", async () => {
+    const fetch = fakeFetch(() => json(200, {}));
+    const client = createClient(fetch);
+    await client.checkCompany(3);
+    await client.addPostingToBoard(12);
+    for (const [, init] of apiCalls(fetch)) {
+      expect(init!.body).toBeUndefined();
+      expect(headersOf(init!)).not.toHaveProperty("Content-Type");
+    }
+  });
+
+  it("turns a 502 source_error into an ApiError", async () => {
+    const body = { error: "source_error", message: "The job board couldn't be read." };
+    const error = await createClient(fakeFetch(() => json(502, body)))
+      .checkCompany(3)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 502, code: "source_error" });
+  });
+
+  it("turns a 409 no_longer_listed into an ApiError", async () => {
+    const body = { error: "no_longer_listed", message: "The board no longer lists this posting." };
+    const error = await createClient(fakeFetch(() => json(409, body)))
+      .addPostingToBoard(12)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 409, code: "no_longer_listed" });
+  });
+});
