@@ -19,6 +19,7 @@ from job_agent.finding.greenhouse import (
     InvalidBoardAddressError,
     PostingGoneError,
     board_token_from_link,
+    check_token,
     feed_url,
     posting_url,
     read_feed,
@@ -27,6 +28,11 @@ from job_agent.finding.greenhouse import (
 from job_agent.tracker.models import SeenPosting
 
 NOT_FOUND_BODY = b'{"status":404,"error":"Job not found"}'  # the real 404 body, byte for byte
+GOOD_TOKENS = ["river-lark", "river_lark", "riverlark2", "r" * 100]
+BAD_TOKENS = [
+    "", " ", " riverlark", "river lark", "riverlark/jobs", "../riverlark",
+    "riverlark?content=true", "riverlark#top", "-riverlark", "rïverlark", "r" * 101, None, 7,
+]
 
 
 def job(job_id=4012001, title="Sales Development Representative", **overrides):
@@ -74,18 +80,26 @@ def test_feed_url_keeps_the_token_as_typed():
     assert feed_url("RiverLark") == "https://boards-api.greenhouse.io/v1/boards/RiverLark/jobs"
 
 
-@pytest.mark.parametrize("token", ["river-lark", "river_lark", "riverlark2", "r" * 100])
+@pytest.mark.parametrize("token", GOOD_TOKENS)
 def test_feed_url_allows_letters_digits_hyphens_and_underscores(token):
     assert feed_url(token).endswith(f"/boards/{token}/jobs")
 
 
-@pytest.mark.parametrize("token", [
-    "", " ", " riverlark", "river lark", "riverlark/jobs", "../riverlark",
-    "riverlark?content=true", "riverlark#top", "-riverlark", "rïverlark", "r" * 101, None, 7,
-])
+@pytest.mark.parametrize("token", BAD_TOKENS)
 def test_feed_url_refuses_a_token_that_isnt_a_plain_slug(token):
     with pytest.raises(InvalidBoardAddressError):
         feed_url(token)
+
+
+@pytest.mark.parametrize("token", GOOD_TOKENS)
+def test_check_token_gives_back_a_good_token_as_typed(token):
+    assert check_token(token) == token
+
+
+@pytest.mark.parametrize("token", BAD_TOKENS)
+def test_check_token_refuses_a_token_that_isnt_a_plain_slug(token):
+    with pytest.raises(InvalidBoardAddressError):
+        check_token(token)
 
 
 def test_posting_url_is_the_single_job_endpoint():

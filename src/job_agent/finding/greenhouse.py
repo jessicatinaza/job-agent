@@ -55,15 +55,26 @@ class PostingGoneError(FeedError):
 
 def feed_url(token: str) -> str:
     """The list endpoint for a board. The token is used exactly as typed."""
-    return f"{API_BASE}/{_checked_token(token)}/jobs"
+    return f"{API_BASE}/{check_token(token)}/jobs"
 
 
 def posting_url(token: str, external_id: str) -> str:
     """The single-job endpoint, which includes the posting's description."""
-    checked = _checked_token(token)
+    checked = check_token(token)
     if not (isinstance(external_id, str) and _DIGITS.fullmatch(external_id)):
         raise InvalidBoardAddressError("A Greenhouse posting id is digits only.")
     return f"{API_BASE}/{checked}/jobs/{external_id}"
+
+
+def check_token(token: Any) -> str:
+    """The token, unchanged, if it fits the app's rule for Greenhouse board tokens;
+    otherwise InvalidBoardAddressError. Used before any address is built or saved."""
+    if not (isinstance(token, str) and _TOKEN.fullmatch(token)):
+        raise InvalidBoardAddressError(
+            "A Greenhouse board token is letters, digits, hyphens and underscores "
+            "(up to 100 characters, starting with a letter or digit)."
+        )
+    return token
 
 
 def board_token_from_link(link: str | None) -> str | None:
@@ -130,15 +141,6 @@ def read_posting(status: int, body: bytes | str) -> str | None:
 
 
 # --- Internals -----------------------------------------------------------------------
-
-def _checked_token(token: Any) -> str:
-    if not (isinstance(token, str) and _TOKEN.fullmatch(token)):
-        raise InvalidBoardAddressError(
-            "A Greenhouse board token is letters, digits, hyphens and underscores "
-            "(up to 100 characters, starting with a letter or digit)."
-        )
-    return token
-
 
 def _require_ok(status: int) -> None:
     if status == 200:

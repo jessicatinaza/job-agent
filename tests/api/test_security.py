@@ -28,6 +28,10 @@ POSTS = [
     ("/api/jobs", NEW_JOB),
     ("/api/jobs/1/status", {"status": "tailored"}),
     ("/api/jobs/1/undo", None),  # 409 when authorized (nothing to undo), never 403
+    ("/api/companies", {"name": "Riverlark", "board_kind": "greenhouse", "board": "riverlark"}),
+    ("/api/companies/preview", {"board_kind": "greenhouse", "board": "river lark"}),  # 422, no request
+    ("/api/companies/1/check", None),   # 404 when authorized: no company 1, so no request
+    ("/api/postings/1/add", None),      # 404 when authorized: no posting 1, so no request
 ]
 
 
@@ -216,10 +220,14 @@ def test_nearly_right_token_rejected(app, client: TestClient, path: str, body) -
 
 
 @pytest.mark.parametrize(
-    ("path", "body", "status"), [(*POSTS[0], 201), (*POSTS[1], 200), (*POSTS[2], 409)]
+    ("path", "body", "status"),
+    [(*POSTS[0], 201), (*POSTS[1], 200), (*POSTS[2], 409),
+     (*POSTS[3], 201), (*POSTS[4], 422), (*POSTS[5], 404), (*POSTS[6], 404)],
 )
 def test_valid_token_reaches_every_post(client: TestClient, path: str, body, status: int) -> None:
-    assert client.post(path, json=body).status_code == status
+    response = client.post(path, json=body)
+    assert response.status_code == status
+    assert response.json().get("error") != "route_not_found"   # a real route, not a 404 for any path
 
 
 def test_token_in_url_is_not_accepted(app, local_client) -> None:

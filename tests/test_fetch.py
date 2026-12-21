@@ -587,7 +587,7 @@ def test_the_real_resolver_and_guard_refuse_localhost():
         raise AssertionError("no request should be made")
     assert {"127.0.0.1", "::1"} & set(resolve_host("localhost"))
     with pytest.raises(AddressRefusedError):
-        Fetcher(transport=transport).get("http://localhost/x")
+        Fetcher(transport=transport, resolve=resolve_host).get("http://localhost/x")
 
 
 class _Handler(BaseHTTPRequestHandler):

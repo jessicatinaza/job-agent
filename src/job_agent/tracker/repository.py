@@ -320,7 +320,7 @@ def add_company(
     Raises InvalidWatchDataError, DuplicateCompanyError, or ValueError for a naive `now`.
     """
     clean_name = _required_text(name, "name")
-    kind = _board_kind(board_kind)
+    kind = check_board_kind(board_kind)
     token = _required_text(board_token, "board_token")
     link = _optional_web_address(careers_url, "careers_url")
     ts = _timestamp(now)
@@ -441,13 +441,24 @@ def record_check_failure(conn: sqlite3.Connection, company_id: int, message: str
             raise CompanyNotFoundError(company_id)
 
 
+# Shared by get_posting and list_postings, so "new" is decided in one place: still
+# listed, and first seen in the company's last successful check.
+_POSTING_SELECT = (
+    "SELECT p.*, (p.removed_at IS NULL AND p.first_seen_at IS c.last_checked_at) AS is_new"
+    " FROM board_postings p JOIN watched_companies c ON c.id = p.company_id"
+)
+
+
+def get_posting(conn: sqlite3.Connection, posting_id: int) -> BoardPosting | None:
+    row = conn.execute(_POSTING_SELECT + " WHERE p.id = ?", (posting_id,)).fetchone()
+    return _row_to_posting(row) if row else None
+
+
 def list_postings(conn: sqlite3.Connection, company_id: int) -> list[BoardPosting]:
     """A company's postings: listed ones first, newest first, then those no longer listed."""
     _require_company(conn, company_id)
     rows = conn.execute(
-        "SELECT p.*, (p.removed_at IS NULL AND p.first_seen_at IS c.last_checked_at) AS is_new"
-        " FROM board_postings p JOIN watched_companies c ON c.id = p.company_id"
-        " WHERE p.company_id = ?"
+        _POSTING_SELECT + " WHERE p.company_id = ?"
         " ORDER BY p.removed_at IS NOT NULL, p.first_seen_at DESC, p.id DESC",
         (company_id,),
     )
@@ -566,7 +577,8 @@ def _optional_web_address(value: Any, name: str) -> str | None:
     return text
 
 
-def _board_kind(value: Any) -> BoardKind:
+def check_board_kind(value: Any) -> BoardKind:
+    """The BoardKind for a stored or typed value; otherwise InvalidWatchDataError."""
     try:
         return BoardKind(value)
     except ValueError:

@@ -1,6 +1,225 @@
 {
   "components": {
     "schemas": {
+      "BoardKind": {
+        "description": "Which public job board a watched company uses. Values are what's stored in SQLite.",
+        "enum": [
+          "greenhouse",
+          "lever",
+          "ashby"
+        ],
+        "title": "BoardKind",
+        "type": "string"
+      },
+      "BoardPreviewOut": {
+        "properties": {
+          "board_kind": {
+            "$ref": "#/components/schemas/BoardKind"
+          },
+          "board_token": {
+            "title": "Board Token",
+            "type": "string"
+          },
+          "open_postings": {
+            "title": "Open Postings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "board_kind",
+          "board_token",
+          "open_postings"
+        ],
+        "title": "BoardPreviewOut",
+        "type": "object"
+      },
+      "BoardPreviewRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "maxLength": 2000,
+            "title": "Board",
+            "type": "string"
+          },
+          "board_kind": {
+            "$ref": "#/components/schemas/BoardKind"
+          }
+        },
+        "required": [
+          "board_kind",
+          "board"
+        ],
+        "title": "BoardPreviewRequest",
+        "type": "object"
+      },
+      "CheckResultOut": {
+        "properties": {
+          "held_back": {
+            "title": "Held Back",
+            "type": "boolean"
+          },
+          "new": {
+            "title": "New",
+            "type": "integer"
+          },
+          "removed": {
+            "title": "Removed",
+            "type": "integer"
+          },
+          "returned": {
+            "title": "Returned",
+            "type": "integer"
+          },
+          "still_listed": {
+            "title": "Still Listed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "new",
+          "still_listed",
+          "returned",
+          "removed",
+          "held_back"
+        ],
+        "title": "CheckResultOut",
+        "type": "object"
+      },
+      "CompanyCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "maxLength": 2000,
+            "title": "Board",
+            "type": "string"
+          },
+          "board_kind": {
+            "$ref": "#/components/schemas/BoardKind"
+          },
+          "careers_url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Careers Url"
+          },
+          "name": {
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "board_kind",
+          "board"
+        ],
+        "title": "CompanyCreate",
+        "type": "object"
+      },
+      "CompanyOut": {
+        "properties": {
+          "board_kind": {
+            "$ref": "#/components/schemas/BoardKind"
+          },
+          "board_token": {
+            "title": "Board Token",
+            "type": "string"
+          },
+          "careers_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Careers Url"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "empty_checks": {
+            "title": "Empty Checks",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "last_check_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Check Error"
+          },
+          "last_checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked At"
+          },
+          "last_first_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last First Seen At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "new_postings": {
+            "title": "New Postings",
+            "type": "integer"
+          },
+          "open_postings": {
+            "title": "Open Postings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "board_kind",
+          "board_token",
+          "created_at",
+          "careers_url",
+          "last_checked_at",
+          "last_check_error",
+          "empty_checks",
+          "open_postings",
+          "new_postings",
+          "last_first_seen_at"
+        ],
+        "title": "CompanyOut",
+        "type": "object"
+      },
       "ErrorOut": {
         "properties": {
           "error": {
@@ -367,6 +586,100 @@
         "title": "JobOut",
         "type": "object"
       },
+      "PostingOut": {
+        "properties": {
+          "company_id": {
+            "title": "Company Id",
+            "type": "integer"
+          },
+          "external_id": {
+            "title": "External Id",
+            "type": "string"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_new": {
+            "title": "Is New",
+            "type": "boolean"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "removed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removed At"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "id",
+          "company_id",
+          "external_id",
+          "title",
+          "location",
+          "url",
+          "first_seen_at",
+          "last_seen_at",
+          "removed_at",
+          "job_id",
+          "is_new"
+        ],
+        "title": "PostingOut",
+        "type": "object"
+      },
       "Session": {
         "properties": {
           "db_name": {
@@ -580,6 +893,235 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/companies": {
+      "get": {
+        "operationId": "list_companies_api_companies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CompanyOut"
+                  },
+                  "title": "Response List Companies Api Companies Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Companies"
+      },
+      "post": {
+        "operationId": "create_company_api_companies_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompanyCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "This board is already watched"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Invalid request or job data"
+          }
+        },
+        "summary": "Create Company"
+      }
+    },
+    "/api/companies/preview": {
+      "post": {
+        "description": "Read a board's feed without saving anything.",
+        "operationId": "preview_board_api_companies_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Invalid request or job data"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "The job board couldn't be read"
+          }
+        },
+        "summary": "Preview Board"
+      }
+    },
+    "/api/companies/{company_id}/check": {
+      "post": {
+        "operationId": "check_company_api_companies__company_id__check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "title": "Company Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "No watched company with this id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Invalid request or job data"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "The job board couldn't be read"
+          }
+        },
+        "summary": "Check Company"
+      }
+    },
+    "/api/companies/{company_id}/postings": {
+      "get": {
+        "operationId": "list_postings_api_companies__company_id__postings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "title": "Company Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PostingOut"
+                  },
+                  "title": "Response List Postings Api Companies  Company Id  Postings Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "No watched company with this id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Invalid request or job data"
+          }
+        },
+        "summary": "List Postings"
+      }
+    },
     "/api/jobs": {
       "get": {
         "description": "Jobs newest-updated first; `reached` keeps only jobs that ever reached that status.",
@@ -852,6 +1394,76 @@
           }
         },
         "summary": "Undo Status"
+      }
+    },
+    "/api/postings/{posting_id}/add": {
+      "post": {
+        "description": "Add a posting to the board as a Found job, with its full description.",
+        "operationId": "add_posting_to_board_api_postings__posting_id__add_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "posting_id",
+            "required": true,
+            "schema": {
+              "title": "Posting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "No board posting with this id"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "The board no longer lists this posting"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Invalid request or job data"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "The job board couldn't be read"
+          }
+        },
+        "summary": "Add Posting To Board"
       }
     },
     "/api/session": {

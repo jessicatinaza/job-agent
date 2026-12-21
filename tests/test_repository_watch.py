@@ -344,6 +344,25 @@ def test_postings_belong_to_their_company(conn, company) -> None:
     assert by_external_id(conn, other.id)["1"].removed_at is None
 
 
+def test_get_posting_returns_one_posting(conn, company) -> None:
+    repo.record_check(conn, company.id, [seen("4012001")], now=at(1))
+    pid = repo.list_postings(conn, company.id)[0].id
+    posting = repo.get_posting(conn, pid)
+    assert (posting.id, posting.company_id, posting.external_id, posting.is_new) == (
+        pid, company.id, "4012001", True)
+
+
+def test_get_posting_is_none_for_an_unknown_id(conn) -> None:
+    assert repo.get_posting(conn, 99) is None
+
+
+def test_get_posting_is_new_only_until_the_next_check(conn, company) -> None:
+    repo.record_check(conn, company.id, [seen("4012001")], now=at(1))
+    repo.record_check(conn, company.id, [seen("4012001")], now=at(2))
+    pid = repo.list_postings(conn, company.id)[0].id
+    assert repo.get_posting(conn, pid).is_new is False
+
+
 # --- Adding a posting to the board --------------------------------------------------
 
 def test_add_to_board_makes_a_found_job_and_links_it(conn, company) -> None:
